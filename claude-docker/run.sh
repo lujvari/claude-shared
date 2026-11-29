@@ -323,6 +323,13 @@ Wrapper flags:
                       live box already has the key. Needs the mailbox (not
                       with --no-bus) and CLAUDE_DOCKER_STAGE_BROKER, the
                       host's stage_broker.py (set by the cd-* launchers).
+  --cwd DIR           Start claude in DIR, relative to the first workspace,
+                      instead of at its root (cd-ct --cwd SBP.DataChecks).
+                      For a workspace that groups several repos: project
+                      config such as .claude/settings.local.json is looked up
+                      from the start dir. Mounts, box key and mailbox are
+                      unchanged. DIR must be an existing directory inside the
+                      first workspace; absolute paths and '..' are refused.
 
 Separator:
   --                  Ends wrapper-flag parsing. Everything after is passed
@@ -422,11 +429,15 @@ WITH_CLAUDE_AUTH=0
 WITH_BUS=1
 STAGE_PROJECT=
 want_stage=0
+CWD_SUB=
+want_cwd=0
+cwd_set=0
 NETWORK="${CLAUDE_DOCKER_NETWORK:-}"
 CLAUDE_CONFIG_DIR="${CLAUDE_DOCKER_CONFIG_DIR:-$HOME/.claude}"
 saw_sep=0
 for arg in "$@"; do
   if [ "$want_stage" = "1" ]; then STAGE_PROJECT=$arg; want_stage=0; continue; fi
+  if [ "$want_cwd" = "1" ]; then CWD_SUB=$arg; want_cwd=0; cwd_set=1; continue; fi
   if [ "$arg" = "--" ]; then saw_sep=1; continue; fi
   if [ "$saw_sep" = "1" ]; then
     CLAUDE_FLAGS+=("$arg"); continue
@@ -466,6 +477,9 @@ for arg in "$@"; do
     --stage)        want_stage=1 ;;
     --stage=)       want_stage=1; break ;;
     --stage=*)      STAGE_PROJECT="${arg#--stage=}" ;;
+    --cwd)          want_cwd=1 ;;
+    --cwd=)         want_cwd=1; break ;;
+    --cwd=*)        CWD_SUB="${arg#--cwd=}"; cwd_set=1 ;;
     -*)            echo "claude-docker: unknown flag '$arg' (use -- to pass flags to claude)" >&2; exit 1 ;;
     +*)             # Workspace relative to the dev root, e.g. +clients/asr/asr-switch.
                     # The root comes from the cd-* launchers (_lib.sh), so a box
@@ -565,6 +579,25 @@ for ws in "${WORKSPACES[@]}"; do
   CONTAINER_PATHS+=("/workspaces/$name")
 done
 CWD="${CONTAINER_PATHS[0]}"
+# --cwd: resolve DIR with symlinks followed and keep it only when it stays
+# inside the first workspace. The box gets the resolved path, because a
+# symlink with an absolute host target would dangle inside the container.
+if [ "$want_cwd" = "1" ] || [ "$cwd_set" = "1" ]; then
+  case "$want_cwd:$CWD_SUB" in
+    1:*|0:)  echo "claude-docker: --cwd needs a directory relative to the first workspace" >&2; exit 1 ;;
+    0:/*)    echo "claude-docker: --cwd '$CWD_SUB' is absolute; give it relative to the first workspace" >&2; exit 1 ;;
+    0:..|0:../*|0:*/..|0:*/../*)
+             echo "claude-docker: --cwd '$CWD_SUB' must not contain '..'" >&2; exit 1 ;;
+  esac
+  ws_real=$(cd "${SEEN_PATHS[0]}" && pwd -P)
+  sub_real=$(cd "${SEEN_PATHS[0]}/$CWD_SUB" 2>/dev/null && pwd -P) \
+    || { echo "claude-docker: --cwd '$CWD_SUB': no such directory in ${SEEN_PATHS[0]}" >&2; exit 1; }
+  case "$sub_real" in
+    "$ws_real")    ;;
+    "$ws_real"/*)  CWD="$CWD${sub_real#"$ws_real"}" ;;
+    *) echo "claude-docker: --cwd '$CWD_SUB' leads outside ${SEEN_PATHS[0]}" >&2; exit 1 ;;
+  esac
+fi
 
 # box_key PARENT: the box's name, from its first workspace — the path below
 # PARENT with / turned into . (clients/asr/asr-kb -> clients.asr.asr-kb), or
