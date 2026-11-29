@@ -26,6 +26,11 @@ Brain (laslo/brain) mirrors part of its backlog to Notion; its spec/plan 0009 st
 - **When** `run.sh` starts
 - **Then** it warns, naming `--brain-notion` and `BRAIN_NOTION_TEST_DATABASE_ID`, and starts the box with no Notion variable and no `brain-notion` flag
 
+### Scenario: Token item missing in 1Password
+- **Given** `--brain-notion`, the database id set, `BRAIN_NOTION_TOKEN` unset, and an op-ref whose read fails (`op` exits non-zero, e.g. the item doesn't exist)
+- **When** `run.sh` starts
+- **Then** it warns, naming `--brain-notion` and `BRAIN_NOTION_TOKEN`, and starts the box with no Notion variable and no `brain-notion` flag; it does not abort on the failed read. A read that times out still aborts, like any other unreachable-1Password read.
+
 ### Scenario: No flag
 - **Given** both variables set on the host
 - **When** `run.sh` starts a box without `--brain-notion`

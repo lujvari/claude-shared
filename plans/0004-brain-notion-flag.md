@@ -17,6 +17,8 @@ Deviation from the host's request (`op://brain/...` for both): the run.sh rule f
 - `claude-docker/run.sh` — help text, switch, flag case, `ENV_VARS`, op-ref default, `op_needed`, op read block, `DOCKER_FLAGS`, one `cred_require` line, the id check after the env-file loader.
 - `claude-docker/launchers/cd-brain` — `--brain-notion` on the `cd_test_db_run` line; header comment.
 - `claude-docker/README.md` — rows after `--brain` in both flag tables (:44-55 style and :120-135 style), `brain-notion` in the `CLAUDE_DOCKER_FLAGS` list (:106), `--brain-notion` in the "Not checked" probe list (:464); the `--mepdb` row's "one of three flags" with a default ref (:49), already stale, loses the count.
+- `claude-docker/run.sh` — the token read passes `optional` to `op_read`, so a failed read (missing item) is not logged to `OP_FAIL_LOG` and the REQ-3 skip applies; a timeout still logs and fails closed. (Bug from the host, 2026-11-29: `cd-brain` aborted with "1Password did not deliver these refs".)
+- `claude-docker/lib/test_brain_notion.py` — `STUB_OP_RC` makes the stub `op read` exit with that code; one test for a failed read.
 - `claude-docker/run.sh` help for `--mepdb` (:192-198), same count fix.
 - `specs/CURRENT.md` — at closeout: bullets beside the `--brain` ones (:46-47), `--brain-notion` in the end-state list (:28) and the not-probed list (:61), and the `cd-brain` launch flag.
 
@@ -32,5 +34,6 @@ All of REQ-1 to REQ-4 run `run.sh` to `docker run` in a new `claude-docker/lib/t
 - [x] REQ-2: an id in a scratch `CLAUDE_DOCKER_ENV_FILE` reaches `docker run` as `-e BRAIN_NOTION_TEST_DATABASE_ID`, and no op ref is read for it. — verified: `test_database_id_from_env_file`.
 - [x] REQ-3: id missing: exit 0, one warning naming `--brain-notion` and `BRAIN_NOTION_TEST_DATABASE_ID`, no `op read`, `docker run` without either variable or the flag. Token missing (`op` read returns empty): same, warning names `BRAIN_NOTION_TOKEN`, and the env-file id is not forwarded. Neither output contains the fake values. — verified: `test_missing_database_id_skips_flag_before_op`, `test_missing_token_skips_flag`, `test_empty_ref_switches_op_off`; 8/8 pass.
 - [x] REQ-4: with the flag `CLAUDE_DOCKER_FLAGS` contains `brain-notion`; without it, both set on the host, neither name is passed to `docker run`. — verified: `test_flag_listed`, `test_without_flag_nothing_forwarded`; 6 of the 8 tests fail against the previous run.sh.
+- [x] REQ-3 failed read: with the stub `op read` exiting 1, exit 0, the `BRAIN_NOTION_TOKEN` skip warning, no "did not deliver" abort, and the skip as above; the test fails against the run.sh without `optional`. — verified: `test_failed_token_read_skips_flag_without_abort` passes, and fails with `optional` removed; lib discover OK.
 - [ ] REQ-5: owner launches `cd-brain`; in the box `len=${#BRAIN_NOTION_TOKEN}` is non-zero and `BRAIN_NOTION_TEST_DATABASE_ID` is set.
 - [x] Tests pass: `python3 -m unittest discover -s claude-docker/lib -p 'test_*.py'`. — verified: lib and hooks discover runs OK.

@@ -1582,7 +1582,7 @@ fi
 
 if [ "$WITH_BRAIN_NOTION" = "1" ] && [ -z "${BRAIN_NOTION_TOKEN:-}" ] \
    && [ -n "$BRAIN_NOTION_OP_REF" ] && command -v op >/dev/null 2>&1; then
-  brain_notion_token=$(op_read "$BRAIN_NOTION_OP_REF" || true)
+  brain_notion_token=$(op_read "$BRAIN_NOTION_OP_REF" optional || true)
   if [ -n "$brain_notion_token" ]; then
     BRAIN_NOTION_TOKEN="$brain_notion_token"
     export BRAIN_NOTION_TOKEN

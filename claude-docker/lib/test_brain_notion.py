@@ -35,7 +35,7 @@ sys.exit(0)
 OP = """#!/bin/sh
 case "$1" in
   whoami) exit 0 ;;
-  read) echo "$2" >> "$STUB_OP_LOG"; printf '%s' "${STUB_OP_VALUE-fake-notion-token}"; exit 0 ;;
+  read) echo "$2" >> "$STUB_OP_LOG"; printf '%s' "${STUB_OP_VALUE-fake-notion-token}"; exit "${STUB_OP_RC:-0}" ;;
 esac
 exit 0
 """
@@ -138,6 +138,16 @@ class BrainNotionTest(unittest.TestCase):
                         STUB_OP_VALUE="")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("--brain-notion skipped: BRAIN_NOTION_TOKEN", r.stderr)
+        self.assertSkipped()
+        self.assertNoValues(r)
+
+    def test_failed_token_read_skips_flag_without_abort(self):
+        # A missing 1Password item makes op exit 1: still a skip, not an abort.
+        r = self.run_sh("--brain-notion", env_file=f"BRAIN_NOTION_TEST_DATABASE_ID={DB_ID}\n",
+                        STUB_OP_VALUE="", STUB_OP_RC="1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("--brain-notion skipped: BRAIN_NOTION_TOKEN", r.stderr)
+        self.assertNotIn("did not deliver", r.stderr)
         self.assertSkipped()
         self.assertNoValues(r)
 
