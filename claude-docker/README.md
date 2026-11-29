@@ -490,7 +490,7 @@ Leave the **User** and **Global** permission blocks empty. Absolute minimum for 
 
 ### .NET and private NuGet feeds
 
-`dotnet` is on PATH with SDKs 8 and 9 under `DOTNET_ROOT=/opt/dotnet`, and `dotnet tool install -g` shims land in `~/.dotnet/tools`. `EnableSourceControlManagerQueries=false` is set image-wide so builds work in worktrees made with relative paths (SourceLink's git reader rejects that repo extension); box-built assemblies carry no commit SHA as a result. The package cache stays at its default `~/.nuget/packages`, which lives in the `claude-code-root` named volume, so a restore is paid once per volume rather than once per container.
+`dotnet` is on PATH with SDKs 8, 9 and 10 side by side under `DOTNET_ROOT=/opt/dotnet`, and `dotnet tool install -g` shims land in `~/.dotnet/tools`. `EnableSourceControlManagerQueries=false` is set image-wide so builds work in worktrees made with relative paths (SourceLink's git reader rejects that repo extension); box-built assemblies carry no commit SHA as a result. The package cache stays at its default `~/.nuget/packages`, which lives in the `claude-code-root` named volume, so a restore is paid once per volume rather than once per container.
 
 Nothing extra is needed for public feeds. For a private Azure DevOps Artifacts feed, pair `--ado` (which already puts the PAT in the container as `AZURE_DEVOPS_EXT_PAT`) with a user-level NuGet config that **references the variable instead of storing the token**:
 

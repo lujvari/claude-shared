@@ -139,6 +139,7 @@
 - The image ships go-sqlcmd (`sqlcmd`) and sqlpackage on the default PATH for amd64 and arm64, each pinned by an `ARG` version and checked against a hash before install; sqlpackage installs only from its hash-checked `.nupkg`. (0003)
 - The system `python3` has Playwright for Python, pinned with hashes, and drives the bundled Chrome for Testing through `CHROME_EXECUTABLE` with no Playwright browser download; the build fails when Playwright's Chromium major differs from `CHROME_FOR_TESTING_VERSION`'s. (0003)
 - `EnableSourceControlManagerQueries=false` is set image-wide, so .NET builds succeed in worktrees made with relative paths and box-built assemblies carry no commit SHA. (0003)
+- The image ships .NET SDKs 8, 9 and 10 side by side under `/opt/dotnet`, each pinned to one version and checked against a per-architecture sha512 at build time. (0009)
 - The image ships Go at `/usr/local/go`, pinned by `ARG GO_VERSION` and checked with `sha256sum -c` against `GO_SHA256_X86_64` or `GO_SHA256_AARCH64` before extraction. (0001)
 - Dockerfile `ENV` puts `/usr/local/go/bin` and `/home/claude/go/bin` on PATH and sets `GOPATH=/home/claude/go` (in the `claude-code-root` volume) with no `GOROOT`, so Claude's Bash tool finds `go` and `go install`ed tools persist and resolve without a shell rc. (0001)
 - The image ships the OpenSpec CLI (`openspec`, npm package `@fission-ai/openspec`) on the default PATH for amd64 and arm64, pinned by exactly one `ARG OPENSPEC_VERSION` line. (0001)

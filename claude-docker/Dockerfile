@@ -63,9 +63,10 @@ ARG CHROME_FOR_TESTING_SHA256_X86_64=60a324a6e1d27b20f2035a2cdaf71641a739fe1f557
 # all. Bump alongside CHROME_FOR_TESTING_VERSION + get the sha:
 #   V=<ver>; curl -fsSL https://storage.googleapis.com/chrome-for-testing-public/$V/linux64/chromedriver-linux64.zip | sha256sum
 ARG CHROMEDRIVER_SHA256_X86_64=65dca829d176845f864b794be1ecdd31e855f14ca9fa1eb93b2d1c0e7242abdd
-# .NET SDK 8 + 9 — both are needed, not just the newest: the SBP.* suite mixes
-# `net8.0` and `net9.0` targets, and an SDK can only build target frameworks it
-# knows, so SDK 8 alone fails restore on SBP.SIVI / SBP.BNP.WS13 with NETSDK1045
+# .NET SDK 8 + 9 + 10 — all three are needed, not just the newest: the SBP.*
+# suite mixes `net8.0`, `net9.0` and `net10.0` targets (SBP.DataChecks is on 10),
+# and an SDK can only build target frameworks it knows, so SDK 8 alone fails
+# restore on SBP.SIVI / SBP.BNP.WS13 with NETSDK1045
 # (which `dotnet list package --vulnerable` reports as an *empty* result, not an
 # error — a silent false-clean). Pinned + sha512 verified; Microsoft publishes
 # sha512 (not sha256) for these tarballs. Bump + get the hashes with:
@@ -78,6 +79,9 @@ ARG DOTNET_SDK_8_SHA512_AARCH64=bcc10091e404baaec01d538be8bd7125a33a8338594a6a79
 ARG DOTNET_SDK_9_VERSION=9.0.318
 ARG DOTNET_SDK_9_SHA512_X86_64=e8685293a3512178e0de1bb3c1663e31fdf9d761af705094bf833cc1ff6b9a18c543aa4141f0216503c98039c719585a6d32905b0bbb3279e93b7e7616e047c3
 ARG DOTNET_SDK_9_SHA512_AARCH64=f9c957867bddea8f82ec0459432ce7ddff8fafc846537b8003eb9f239d9c2e38586031a15954e74691c5a8cf5b3ab125d99bca85c74ca45dc8745071ca81e7ff
+ARG DOTNET_SDK_10_VERSION=10.0.404
+ARG DOTNET_SDK_10_SHA512_X86_64=577d0eb17fec33d029104c5c63a1ab0accc3e28776274abef2218dbac5af18d2109b5406d26b31d76f5c245215e3ba0926a94c20246c672c41847c9e1eb1dc50
+ARG DOTNET_SDK_10_SHA512_AARCH64=3533a3869da219cac45c567aadac3d8e96cdf1c6a04fe1c1d5fdeefea5d45af8424488f0144730d11b4a751f7ad546fb11e4c2b2725cd8401efee726711f8f11
 # Go toolchain, a base-image exception like Flutter and .NET (see
 # specs/CURRENT.md): Go projects' pre-commit hooks run go vet / staticcheck /
 # go test from Claude's Bash tool. Bump + get the hashes with:
@@ -450,9 +454,11 @@ ENV FLUTTER_ROOT=/opt/flutter \
 # is why per-session hand-installs kept being needed. `--no-same-owner
 # --no-same-permissions` is what makes extraction filesystem-independent.
 #
-# Both SDKs unpack into one DOTNET_ROOT: that is .NET's supported side-by-side
-# layout (sdk/<ver>/ and shared/<fx>/<ver>/ merge), and it gives runtimes 8 and 9
-# as well, so `dotnet test` can execute net8.0 and net9.0 assemblies.
+# All SDKs unpack into one DOTNET_ROOT: that is .NET's supported side-by-side
+# layout (sdk/<ver>/ and shared/<fx>/<ver>/ merge), and it gives runtimes 8, 9
+# and 10 as well, so `dotnet test` can execute assemblies for each target.
+# With no global.json the newest SDK (10) builds everything; a repo that needs
+# an older SDK's behaviour pins it in its own global.json.
 #
 # Under /opt, not $HOME: the claude-code-root named volume masks $HOME at
 # runtime. The NuGet package cache is deliberately left at its default
@@ -466,12 +472,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN set -e; ARCH=$(uname -m); \
     case "$ARCH" in \
-      x86_64)  RID=linux-x64;   SHA8="${DOTNET_SDK_8_SHA512_X86_64}";  SHA9="${DOTNET_SDK_9_SHA512_X86_64}" ;; \
-      aarch64) RID=linux-arm64; SHA8="${DOTNET_SDK_8_SHA512_AARCH64}"; SHA9="${DOTNET_SDK_9_SHA512_AARCH64}" ;; \
+      x86_64)  RID=linux-x64;   SHA8="${DOTNET_SDK_8_SHA512_X86_64}";  SHA9="${DOTNET_SDK_9_SHA512_X86_64}";  SHA10="${DOTNET_SDK_10_SHA512_X86_64}" ;; \
+      aarch64) RID=linux-arm64; SHA8="${DOTNET_SDK_8_SHA512_AARCH64}"; SHA9="${DOTNET_SDK_9_SHA512_AARCH64}"; SHA10="${DOTNET_SDK_10_SHA512_AARCH64}" ;; \
       *) echo "Unsupported arch for .NET SDK: $ARCH" >&2; exit 1 ;; \
     esac; \
     mkdir -p /opt/dotnet; \
-    for spec in "${DOTNET_SDK_8_VERSION}:${SHA8}" "${DOTNET_SDK_9_VERSION}:${SHA9}"; do \
+    for spec in "${DOTNET_SDK_8_VERSION}:${SHA8}" "${DOTNET_SDK_9_VERSION}:${SHA9}" "${DOTNET_SDK_10_VERSION}:${SHA10}"; do \
       VER="${spec%%:*}"; SHA="${spec##*:}"; \
       curl -fsSL "https://builds.dotnet.microsoft.com/dotnet/Sdk/${VER}/dotnet-sdk-${VER}-${RID}.tar.gz" \
         -o /tmp/dotnet-sdk.tar.gz; \
