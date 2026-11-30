@@ -11,7 +11,7 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 - REQ-1: The base image SHALL hold only what every box needs: Claude Code, git, `gh`, `glab`, Node with `pnpm`, Python with `uv`, tmux, and what the entrypoint and hooks run on. Every other tool the image ships today SHALL be a named feature in a catalog kept in this repository.
 - REQ-2: Each feature SHALL install pinned versions checked against hashes kept in version control, under the same pin policy as today, and MAY name other features it requires.
 - REQ-3: `run.sh --with <feature>[,<feature>…]`, repeatable with the lists united, SHALL start the box on an image holding the base, the named features and the features they require. Each feature's tools SHALL be on the default PATH with their environment set and SHALL work as they do in today's image.
-- REQ-4: A credential flag whose CLI is a feature (`--aws`, `--ado`, `--tfe`, `--tofu`) SHALL add that feature without it being named.
+- REQ-4: A credential flag whose CLI is a feature (`--aws`, `--ado`, `--ado-admin`, `--tfe`, `--tofu`) SHALL add that feature without it being named.
 - REQ-5: An unknown feature name SHALL stop the launch before anything is built or started, naming the bad value and listing the catalog.
 - REQ-6: When an image already exists for the same base, the same feature set and the same feature recipes, the launch SHALL use it with no build and no network access.
 - REQ-7: When no such image exists, the launch SHALL build it and then start the box, with or without a TTY and with no prompt.
