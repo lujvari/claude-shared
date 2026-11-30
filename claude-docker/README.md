@@ -737,7 +737,9 @@ In the child repo:
 ```dockerfile
 # .claude-docker/Dockerfile
 FROM claude-code:local
-RUN ...   # add your extras here
+USER root          # the base ends as the box user (1000:1000)
+RUN ...            # add your extras here
+USER 1000:1000     # hand back, or the box runs as root
 ```
 
 ```bash
