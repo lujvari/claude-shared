@@ -71,7 +71,7 @@ The box has no Docker, so unit tests use a stub `docker` as `lib/test_stage.py` 
 - [x] REQ-8: the stub-`docker` test shows the build's arguments carry no credential, secret, workspace or volume, and the context is `features/` only.
 - [ ] REQ-9: unit test that the feature set is a function of the arguments alone; after editing files in a box's workspace and home volume, its next launch has the same tag.
 - [x] REQ-10: a wrong hash leaves no image under the new tag; the launch names the feature, prints the log's end and starts on the last good image; with the state file removed it exits non-zero.
-- [ ] REQ-11: after a base rebuild the launch log shows every `feat-*` step `CACHED` and no final-stage download other than apt indexes and `azure-cli`.
+- [ ] REQ-11: after a base rebuild the launch log shows every `feat-*` step `CACHED` and no final-stage download other than apt (indexes and packages), `azure-cli`, and `playwright`'s wheels, which come from the `uv` cache mount.
 - [x] REQ-12: two launchers with the same set report the same image id; building `flutter,android` after `flutter` shows the `feat-flutter` and `feat-chrome` stages `CACHED`.
 - [ ] REQ-13: `claude-docker-features` in a box prints the catalog and that box's features; the rule text is installed in the global `CLAUDE.md`.
 - [ ] REQ-15: before step 7 a bare launch has every tool; after it, none of the feature tools; every launcher's step 6 check passes at the flip.
