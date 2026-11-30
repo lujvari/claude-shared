@@ -1,0 +1,60 @@
+x86_64
+claude | /usr/local/bin/claude -> /opt/claude-code/claude | root | 2.1.325 (Claude Code)
+gh | /usr/bin/gh -> /usr/bin/gh | root | gh version 2.106.0 (2026-11-25)
+glab | /usr/bin/glab -> /usr/bin/glab | root | glab 1.92.1 (fcecef55)
+aws | MISSING
+az | MISSING
+openspec | /usr/bin/openspec -> /usr/lib/node_modules/@fission-ai/openspec/bin/openspec.js | root | 1.3.0
+uv | /usr/local/bin/uv -> /usr/local/bin/uv | root | uv 0.11.8 (x86_64-unknown-linux-gnu)
+uvx | /usr/local/bin/uvx -> /usr/local/bin/uvx | root | uvx 0.11.8 (x86_64-unknown-linux-gnu)
+node | /usr/bin/node -> /usr/bin/node | root | v20.20.2
+pnpm | /usr/bin/pnpm -> /usr/lib/node_modules/pnpm/bin/pnpm.cjs | root | 10.33.2
+pnpx | /usr/bin/pnpx -> /usr/lib/node_modules/pnpm/bin/pnpx.cjs | root |  ERROR  Unknown option: 'version'
+python3 | /usr/bin/python3 -> /usr/bin/python3.14 | root | Python 3.14.4
+tmux | /usr/bin/tmux -> /usr/bin/tmux | root | tmux: unknown option -- -
+git | /usr/bin/git -> /usr/bin/git | root | git version 2.53.0
+git-lfs | /usr/bin/git-lfs -> /usr/bin/git-lfs | root | git-lfs/3.7.1 (GitHub; linux amd64; go 1.25.0)
+tfenv | MISSING
+tofuenv | MISSING
+terraform | MISSING
+tofu | MISSING
+java | MISSING
+javac | MISSING
+gradle | MISSING
+sdkmanager | MISSING
+flutter | MISSING
+dart | MISSING
+chromedriver | MISSING
+google-chrome | MISSING
+dotnet | MISSING
+go | MISSING
+gofmt | MISSING
+sqlcmd | MISSING
+sqlpackage | MISSING
+claude-docker-features | /usr/local/bin/claude-docker-features -> /usr/local/bin/claude-docker-features | root | -
+CHROME_EXECUTABLE= | 
+importlib.metadata.PackageNotFoundError: No package metadata was found for playwright
+--- owners
+root /opt/claude-code
+stat: cannot stat '/usr/local/go': No such file or directory (os error 2)
+stat: cannot stat '/usr/local/aws-cli': No such file or directory (os error 2)
+--- /usr/local/bin
+claude
+claude-docker-entrypoint
+claude-docker-features
+uv
+uvx
+--- root-owned under /home/claude
+--- env
+CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+DISABLE_AUTOUPDATER=1
+HOME=/home/claude
+HOSTNAME=85dfa62a09a7
+IS_SANDBOX=1
+LANG=C.UTF-8
+LC_ALL=C.UTF-8
+NPM_CONFIG_PREFIX=/home/claude/.local
+PATH=/home/claude/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PWD=/workspaces
+SHLVL=1
+_=/usr/bin/env
