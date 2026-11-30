@@ -154,7 +154,7 @@
 - `uv` is pinned by `ARG UV_VERSION` and checked with `sha256sum -c` against `UV_SHA256_X86_64` or `UV_SHA256_AARCH64`, kept in the Dockerfile, before extraction, so a mismatched tarball or a version bump without new hashes fails the build. (0001)
 - Every build-time `npm install -g` runs with `--ignore-scripts`: the one npm line installs `@fission-ai/openspec@${OPENSPEC_VERSION}` and `pnpm@${PNPM_VERSION}`, while `claude` itself is a native binary pinned by `CLAUDE_CODE_VERSION` and a per-architecture sha256. (0001)
 - `pnpm dlx <pkg>` runs a package from the npm registry without adding it to the global `node_modules`, like `npx`. (0001)
-- `uvx <pkg>` runs a PyPI tool in an ephemeral environment with no Python preinstalled: uv fetches a Python runtime and the package and caches both for later runs. (0001)
+- `uvx <pkg>` runs a PyPI tool in an ephemeral environment; uv caches the package (and any Python runtime it fetches) for later runs. (0001)
 - The `sql` feature ships go-sqlcmd (`sqlcmd`) and sqlpackage on the default PATH for amd64 and arm64, each pinned by an `ARG` version and checked against a hash before install; sqlpackage installs only from its hash-checked `.nupkg`. (0003, 0014)
 - The `playwright` feature installs Playwright for Python into the system `python3`, pinned with hashes, and it drives the `chrome` feature's Chrome for Testing through `CHROME_EXECUTABLE` with no Playwright browser download; the build fails when Playwright's Chromium major differs from `CHROME_FOR_TESTING_VERSION`'s. (0003, 0014)
 - The `dotnet` feature sets `EnableSourceControlManagerQueries=false` image-wide, so .NET builds succeed in worktrees made with relative paths and box-built assemblies carry no commit SHA. (0003, 0014)
