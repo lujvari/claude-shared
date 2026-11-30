@@ -76,6 +76,17 @@ Wrapper flags:
                       workspace, including everything else under tools/, stays
                       writable. Pass --tools only when you need to edit the
                       launcher itself from inside the container.
+  --with LIST         Features this box gets on top of the base image, comma
+                      separated, repeatable (lists unite): e.g. --with flutter
+                      or --with dotnet,sql. `full` is every feature. Names come
+                      from features/ beside this script; an unknown one stops
+                      the launch. --aws adds aws, --ado/--ado-admin azure,
+                      --tfe/--tofu terraform. With no --with a box gets full
+                      (spec 0014 REQ-15). The image is composed and cached on
+                      first use; a changed recipe or base rebuilds it at the
+                      next launch, and a failed build starts the box on its
+                      last good image. CLAUDE_DOCKER_COMPOSE=off (exported)
+                      runs the image as given and ignores --with.
   --aws               Opt in to AWS: mount ~/.aws/config + ~/.aws/sso (:ro)
                       so SSO profiles work. NO ambient AWS_* is forwarded
                       (an ambient static key outranks AWS_PROFILE and would
@@ -432,12 +443,15 @@ want_stage=0
 CWD_SUB=
 want_cwd=0
 cwd_set=0
+FEATURES_NAMED=
+want_with=0
 NETWORK="${CLAUDE_DOCKER_NETWORK:-}"
 CLAUDE_CONFIG_DIR="${CLAUDE_DOCKER_CONFIG_DIR:-$HOME/.claude}"
 saw_sep=0
 for arg in "$@"; do
   if [ "$want_stage" = "1" ]; then STAGE_PROJECT=$arg; want_stage=0; continue; fi
   if [ "$want_cwd" = "1" ]; then CWD_SUB=$arg; want_cwd=0; cwd_set=1; continue; fi
+  if [ "$want_with" = "1" ]; then FEATURES_NAMED="$FEATURES_NAMED,$arg"; want_with=0; continue; fi
   if [ "$arg" = "--" ]; then saw_sep=1; continue; fi
   if [ "$saw_sep" = "1" ]; then
     CLAUDE_FLAGS+=("$arg"); continue
@@ -480,6 +494,9 @@ for arg in "$@"; do
     --cwd)          want_cwd=1 ;;
     --cwd=)         want_cwd=1; break ;;
     --cwd=*)        CWD_SUB="${arg#--cwd=}"; cwd_set=1 ;;
+    --with)         want_with=1 ;;
+    --with=)        want_with=1; break ;;
+    --with=*)       FEATURES_NAMED="$FEATURES_NAMED,${arg#--with=}" ;;
     -*)            echo "claude-docker: unknown flag '$arg' (use -- to pass flags to claude)" >&2; exit 1 ;;
     +*)             # Workspace relative to the dev root, e.g. +clients/asr/asr-switch.
                     # The root comes from the cd-* launchers (_lib.sh), so a box
@@ -497,6 +514,20 @@ case "$want_stage:$STAGE_PROJECT" in
   1:*|*:*[!a-z0-9_-]*|0:[!a-z0-9]*)
     echo "claude-docker: --stage needs a project name ([a-z0-9][a-z0-9_-]*)" >&2; exit 1 ;;
 esac
+# Features (spec 0014): from --with and the credential flags only, never from a
+# workspace file, so nothing a box writes widens its next launch. Checked here,
+# before any build, 1Password read, token probe or stage registration (REQ-5).
+# FEATURES_DEFAULT is what a launch naming no feature gets.
+FEATURES_DEFAULT=full
+# shellcheck source=lib/features.sh
+. "$SELF_DIR/lib/features.sh"
+[ "$want_with" = "1" ] && { echo "claude-docker: --with needs a feature list (e.g. --with go)" >&2; exit 1; }
+features_want=${FEATURES_NAMED#,}
+[ -n "$features_want" ] || features_want=$FEATURES_DEFAULT
+features_want="$features_want $(features_from_flags "$WITH_AWS" "$WITH_ADO" "$WITH_ADO_ADMIN" "$WITH_TFE" "$WITH_TOFU")"
+if [ "${CLAUDE_DOCKER_COMPOSE:-}" != off ]; then
+  features_resolve "$SELF_DIR/features" "$features_want" || exit 1
+fi
 # Expand a leading ~/ in CLAUDE_CONFIG_DIR — needed when set via env var, where
 # the shell does not perform tilde expansion. Pattern is "~/" not "~" so a
 # user-tilde form like "~alice/path" is not silently misresolved as "$HOME/alice/path".
@@ -746,6 +777,15 @@ if [ -r "$CD_ENV_FILE" ]; then
   done < "$CD_ENV_FILE"
   unset cd_line cd_key cd_val
 fi
+
+# The image this box runs: the base plus its resolved features, built on a
+# miss (lib/features.sh). After the env file, before any op read: a build
+# gets no credential, and a failed one should not cost a 1Password prompt.
+# The state key is the venv key: the dev-root path of the first workspace.
+features_compose "$SELF_DIR/features" "$IMAGE" "$venv_key" "$FEATURES_RESOLVED" || exit 1
+IMAGE=$FEATURES_IMAGE
+ENV_ARGS+=("-e" "CLAUDE_DOCKER_FEATURES=${FEATURES_HELD// /,}"
+           "-e" "CLAUDE_DOCKER_FEATURE_CATALOG=$(features_catalog "$SELF_DIR/features" | tr ' ' ',')")
 
 # --brain-notion's database id is not a secret and has no 1Password path, so a
 # missing one is a config gap, not a failed read: say so here, before any op
