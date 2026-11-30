@@ -3,8 +3,9 @@
 The stub broker records each call and answers `register` with scripted exit
 codes; the stub docker answers `ps` with a scripted container id. Covers a
 clean register and teardown, both live-box refusals, crash-leftover recovery,
-a broker refusal, the detached on-demand watch, and the flag checks run.sh
-makes before anything else.
+a broker refusal, the detached on-demand watch, the stack lookup and the
+warn-only failures of a stage it chose, and the flag checks run.sh makes
+before anything else.
 
 Run: python3 -m unittest lib/test_stage.py
 """
@@ -43,6 +44,11 @@ log = os.environ["STUB_LOG"]
 calls = json.load(open(log)) if os.path.exists(log) else []
 calls.append({"argv": sys.argv[1:], "bus": os.environ.get("CLAUDE_DOCKER_BUS_DIR")})
 json.dump(calls, open(log, "w"))
+if sys.argv[1] == "lookup":
+    rc, _, out = os.environ.get("STUB_LOOKUP", "1:").partition(":")
+    if out:
+        print(out, file=sys.stderr if rc == "2" else sys.stdout)
+    sys.exit(int(rc))
 if sys.argv[1] == "register":
     codes = os.environ.get("STUB_REGISTER", "0").split(",")
     n = sum(1 for c in calls if c["argv"][0] == "register")
@@ -179,6 +185,78 @@ class StageTest(unittest.TestCase):
         self.assertIn("a running container already has the key", r.stderr)
         self.assertIsNotNone(self.watched())
 
+    def lookup(self, **env):
+        return self.run_lib(f'p=$(stage_lookup "{self.broker}" /bus-dir /ws/demo) '
+                            '&& echo "project=$p" || echo none', **env)
+
+    def test_lookup_match_prints_project(self):
+        r = self.lookup(STUB_LOOKUP="0:demo")
+        self.assertIn("project=demo", r.stdout)
+        self.assertEqual(r.stderr, "")
+        self.assertEqual(self.calls(), [["lookup", "/ws/demo"]])
+
+    def test_lookup_no_match_is_silent(self):
+        r = self.lookup()
+        self.assertIn("none", r.stdout)
+        self.assertEqual(r.stderr, "")
+
+    def test_lookup_several_or_bad_name_warns_once(self):
+        for stub in ("2:demo\nother", "0:Bad/Name", "0:", "3:boom"):
+            r = self.lookup(STUB_LOOKUP=stub)
+            self.assertIn("none", r.stdout, stub)
+            self.assertEqual(r.stderr.count("\n"), 1, (stub, r.stderr))
+            self.assertIn("no stage: broker lookup for /ws/demo failed", r.stderr, stub)
+
+    def test_lookup_without_broker_warns_naming_install(self):
+        r = self.run_lib('stage_lookup /nonexistent/stage_broker.py /b /ws || echo none',
+                         CLAUDE_DOCKER_DEV_ROOT="/dev-root")
+        self.assertIn("none", r.stdout)
+        self.assertEqual(r.stderr.count("\n"), 1, r.stderr)
+        self.assertIn("stage_broker.py install", r.stderr)
+
+    def auto(self, **env):
+        return self.run_lib(
+            f'if stage_start "{self.broker}" /bus-dir laslo.demo demo auto; '
+            'then echo "key=$STAGE_KEY"; else echo unstaged; fi; '
+            'stage_teardown', **env)
+
+    def test_auto_registers_like_explicit(self):
+        r = self.auto()
+        self.assertIn("key=laslo.demo", r.stdout)
+        self.assertEqual(self.calls(), [["register", "laslo.demo", "demo"],
+                                        ["teardown", "laslo.demo"]])
+
+    def test_auto_refusals_warn_once_and_release_the_lock(self):
+        locks = os.path.join(self.tmp, ".cache", "claude-docker", "locks")
+        os.makedirs(locks)
+        lock = os.path.join(locks, "stage-laslo.demo.lock")
+        for env, why in (({"STUB_PS": "abc\n"}, "a running container already has the key"),
+                         ({"STUB_REGISTER": "2"}, "unknown project: nope")):
+            if os.path.exists(self.log):
+                os.remove(self.log)
+            # The lock must be free once the shell is done refusing, while it
+            # still runs: probe it from inside the same bash.
+            r = self.run_lib(
+                f'stage_start "{self.broker}" /bus-dir laslo.demo demo auto || echo unstaged; '
+                f'python3 -c "import fcntl,sys; fcntl.flock(open(sys.argv[1],\'w\'), '
+                f'fcntl.LOCK_EX|fcntl.LOCK_NB); print(\'lock-free\')" "{lock}"', **env)
+            self.assertIn("unstaged", r.stdout, why)
+            self.assertIn("lock-free", r.stdout, why)
+            self.assertEqual(r.stderr.count("\n"), 1, (why, r.stderr))
+            self.assertIn(f"no stage for demo: {why}", r.stderr)
+            self.assertIn("launching without it", r.stderr)
+            self.assertNotIn("teardown", [c[0] for c in self.calls()])
+
+    def test_auto_held_lock_warns(self):
+        locks = os.path.join(self.tmp, ".cache", "claude-docker", "locks")
+        os.makedirs(locks)
+        with open(os.path.join(locks, "stage-laslo.demo.lock"), "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            r = self.auto()
+        self.assertIn("unstaged", r.stdout)
+        self.assertIn("no stage for demo: a live box already has the key", r.stderr)
+        self.assertEqual(self.calls(), [])
+
     def test_teardown_failure_reports_but_never_fails(self):
         r = self.start(STUB_TEARDOWN="1")
         self.assertEqual(r.returncode, 0)
@@ -203,6 +281,12 @@ class RunFlagTest(unittest.TestCase):
             r = self.run_sh(*args)
             self.assertEqual(r.returncode, 1, args)
             self.assertIn("--stage needs a project name", r.stderr, args)
+
+    def test_no_stage_is_a_known_flag(self):
+        r = self.run_sh("--no-stage", "--stage=Bad")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--stage needs a project name", r.stderr)
+        self.assertNotIn("unknown flag", r.stderr)
 
     def test_needs_mailbox(self):
         r = self.run_sh("--stage", "demo", tempfile.gettempdir())

@@ -323,6 +323,11 @@ Wrapper flags:
                       live box already has the key. Needs the mailbox (not
                       with --no-bus) and CLAUDE_DOCKER_STAGE_BROKER, the
                       host's stage_broker.py (set by the cd-* launchers).
+                      Without --stage the box is staged anyway when the
+                      broker has a stack whose project_dir is the first
+                      workspace; if that fails it warns once and launches
+                      without stage.
+  --no-stage          Skip that lookup: no stage unless --stage is given.
   --cwd DIR           Start claude in DIR, relative to the first workspace,
                       instead of at its root (cd-ct --cwd SBP.DataChecks).
                       For a workspace that groups several repos: project
@@ -428,6 +433,8 @@ WITH_HETZNER_INFRA=0
 WITH_CLAUDE_AUTH=0
 WITH_BUS=1
 STAGE_PROJECT=
+STAGE_AUTO=0
+WITH_STAGE_LOOKUP=1
 want_stage=0
 CWD_SUB=
 want_cwd=0
@@ -475,6 +482,7 @@ for arg in "$@"; do
     --claude-dir=*) CLAUDE_CONFIG_DIR="${arg#--claude-dir=}" ;;
     --no-bus)       WITH_BUS=0 ;;
     --stage)        want_stage=1 ;;
+    --no-stage)     WITH_STAGE_LOOKUP=0 ;;
     --stage=)       want_stage=1; break ;;
     --stage=*)      STAGE_PROJECT="${arg#--stage=}" ;;
     --cwd)          want_cwd=1 ;;
@@ -2112,9 +2120,22 @@ fi
 # and a non-root process gets no effective capabilities anyway.
 # Last, so nothing between registering and launching can abort the launch and
 # a stack outlives no box (the EXIT trap tears it down either way).
+# Without --stage, a box whose first workspace has a stack gets stage too
+# (spec 0015). It needs what --stage needs; a box without the mailbox or a
+# broker setting just goes without, silently.
+if [ -z "$STAGE_PROJECT" ] && [ "$WITH_STAGE_LOOKUP" = "1" ] \
+   && [ -n "${bus_key:-}" ] && [ -d "$BUS_DIR/$bus_key" ] \
+   && [ -n "${CLAUDE_DOCKER_STAGE_BROKER:-}" ]; then
+  STAGE_PROJECT=$(stage_lookup "$CLAUDE_DOCKER_STAGE_BROKER" "$BUS_DIR" "${SEEN_PATHS[0]}") \
+    && STAGE_AUTO=1 || STAGE_PROJECT=
+fi
 if [ -n "$STAGE_PROJECT" ]; then
-  stage_start "$CLAUDE_DOCKER_STAGE_BROKER" "$BUS_DIR" "$bus_key" "$STAGE_PROJECT" || exit 1
-  ENV_ARGS+=("-e" "STAGE_QUEUE=/bus/.stage")
+  if stage_start "$CLAUDE_DOCKER_STAGE_BROKER" "$BUS_DIR" "$bus_key" "$STAGE_PROJECT" \
+       "$([ "$STAGE_AUTO" = 1 ] && echo auto)"; then
+    ENV_ARGS+=("-e" "STAGE_QUEUE=/bus/.stage")
+  elif [ "$STAGE_AUTO" != 1 ]; then
+    exit 1
+  fi
 fi
 
 docker run --rm "$DOCKER_TTY_FLAGS" \

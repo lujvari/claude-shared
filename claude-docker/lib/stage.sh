@@ -1,6 +1,11 @@
 # shellcheck shell=bash
 # Stage broker hookup for --stage PROJECT, sourced by run.sh (spec 0002 REQ-5).
 #
+# Without --stage, stage_lookup asks the broker which stack, if any, serves the
+# box's first workspace, and run.sh stages the box for it (spec 0015). A stage
+# chosen that way never blocks a launch: any failure warns once and the box
+# runs without stage. An explicit --stage still fails loudly.
+#
 # The box runs its project's compose stack through the host-side broker
 # (dev-root tools/stage-broker), never through Docker: it drops requests in
 # its own mailbox at /bus/.stage (STAGE_QUEUE). Which project a box may run
@@ -30,9 +35,44 @@
 STAGE_KEY=
 _stage_broker=
 _stage_bus=
+_stage_project=
+_stage_auto=0
 
 _stage_cli() {
   CLAUDE_DOCKER_BUS_DIR="$_stage_bus" python3 "$_stage_broker" "$@"
+}
+
+# _stage_fail MSG: say why the box gets no stage, release the key lock, and
+# return 1. The caller exits on an explicit --stage and carries on otherwise.
+_stage_fail() {
+  exec 8>&-
+  if [ "$_stage_auto" = 1 ]; then
+    echo "claude-docker: no stage for $_stage_project: $1; launching without it" >&2
+  else
+    echo "claude-docker: --stage $_stage_project: $1" >&2
+  fi
+  return 1
+}
+
+# stage_lookup BROKER BUS DIR: print the project whose stack serves DIR and
+# return 0; return 1, silently, when none does. Anything else (no pinned
+# broker, several stacks, a broker error, a bad name) warns once and returns 1.
+stage_lookup() {
+  local out rc=0
+  _stage_broker=$1
+  _stage_bus=$2
+  if [ ! -f "$_stage_broker" ]; then
+    echo "claude-docker: no stage: no broker at $_stage_broker; install it on WSL:" \
+      "python3 ${CLAUDE_DOCKER_DEV_ROOT:-<dev>}/tools/stage-broker/stage_broker.py install" >&2
+    return 1
+  fi
+  out=$(_stage_cli lookup "$3" 2>&1) || rc=$?
+  case "$rc:$out" in
+    1:) return 1 ;;
+    0:[a-z0-9]*) case "$out" in *[!a-z0-9_-]*) ;; *) printf '%s\n' "$out"; return 0 ;; esac ;;
+  esac
+  echo "claude-docker: no stage: broker lookup for $3 failed ($rc): $(printf '%s' "$out" | tr '\n' ' ')" >&2
+  return 1
 }
 
 # Start a broker watch in its own session, detached from this terminal and
@@ -46,15 +86,18 @@ _stage_watch() {
     watch --idle-exit 600 >>"$log" 2>&1 </dev/null 8>&- &
 }
 
-# stage_start BROKER BUS KEY PROJECT: register this box, or say why not and
-# return 1. On success STAGE_KEY is set and stage_teardown has work to do.
+# stage_start BROKER BUS KEY PROJECT [auto]: register this box, or say why not
+# and return 1. On success STAGE_KEY is set and stage_teardown has work to do.
+# With auto (the project came from stage_lookup) the reason is a warning.
 stage_start() {
-  local key=$3 project=$4 locks out rc
+  local key=$3 locks out rc
   _stage_broker=$1
   _stage_bus=$2
+  _stage_project=$4
+  _stage_auto=0
+  [ "${5:-}" = auto ] && _stage_auto=1
   if [ ! -f "$_stage_broker" ]; then
-    echo "claude-docker: --stage: no broker at $_stage_broker; install it on WSL:" \
-      "python3 ${CLAUDE_DOCKER_DEV_ROOT:-<dev>}/tools/stage-broker/stage_broker.py install" >&2
+    _stage_fail "no broker at $_stage_broker; install it on WSL: python3 ${CLAUDE_DOCKER_DEV_ROOT:-<dev>}/tools/stage-broker/stage_broker.py install"
     return 1
   fi
   _stage_watch
@@ -63,24 +106,24 @@ stage_start() {
     mkdir -p "$locks"
     exec 8>"$locks/stage-$key.lock"
     if ! flock -n 8; then
-      echo "claude-docker: --stage: a live box already has the key $key" >&2
+      _stage_fail "a live box already has the key $key"
       return 1
     fi
   fi
   if [ -n "$(docker ps -q --filter "label=claude-docker.bus-key=$key" 2>/dev/null)" ]; then
-    echo "claude-docker: --stage: a running container already has the key $key" >&2
+    _stage_fail "a running container already has the key $key"
     return 1
   fi
   rc=0
-  out=$(_stage_cli register "$key" "$project" 2>&1) || rc=$?
+  out=$(_stage_cli register "$key" "$_stage_project" 2>&1) || rc=$?
   if [ "$rc" = 1 ]; then
-    echo "claude-docker: --stage: clearing a stale stack for $key (crash leftover)" >&2
+    echo "claude-docker: stage: clearing a stale stack for $key (crash leftover)" >&2
     _stage_cli teardown "$key" >/dev/null 2>&1 || true
     rc=0
-    out=$(_stage_cli register "$key" "$project" 2>&1) || rc=$?
+    out=$(_stage_cli register "$key" "$_stage_project" 2>&1) || rc=$?
   fi
   if [ "$rc" != 0 ]; then
-    echo "claude-docker: --stage $project: $out" >&2
+    _stage_fail "$out"
     return 1
   fi
   STAGE_KEY=$key
