@@ -39,4 +39,5 @@ elif ! mep_test_db_published; then
   mep_test_db_warn "127.0.0.1:47304 not published (port in use?)"
 fi
 
-cd_test_db_run myentrypoint-test-postgres --claude-auth --gh --mepdb "$mep" "$arch" "$@"
+# Features this box builds with (spec 0014): src/android is a Gradle project.
+cd_test_db_run myentrypoint-test-postgres --with android --claude-auth --gh --mepdb "$mep" "$arch" "$@"
