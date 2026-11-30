@@ -549,11 +549,14 @@ RUN set -e; ARCH=$(uname -m); \
 # sqlpackage as a .NET tool under /opt (a `dotnet tool install -g` would land in
 # ~/.dotnet/tools, which the home volume masks). The config clears every source
 # but the directory holding the hash-checked .nupkg. Its net8.0 build needs the
-# runtime patch of DOTNET_SDK_8_VERSION or newer. Bump + get the hash with:
+# runtime patch of DOTNET_SDK_8_VERSION or newer. The throwaway HOME has to
+# exist: SDK 10, the default `dotnet` since spec 0009, refuses a missing one
+# ("The user's home directory could not be determined"), which 8 and 9 didn't.
+# Bump + get the hash with:
 #   V=<ver>; curl -fsSL https://api.nuget.org/v3-flatcontainer/microsoft.sqlpackage/$V/microsoft.sqlpackage.$V.nupkg | sha512sum
 ARG SQLPACKAGE_VERSION=170.6.60
 ARG SQLPACKAGE_NUPKG_SHA512=9e5e39fbeb890a02dc42b588276eb9ce15d1d1182cea7364b0b0faa11caed3ce03fad40093c5d4d298298227844358e14434809d98c7837ab6033c0efb8d6f2b
-RUN set -e; F=/tmp/sqlpackage-feed; mkdir -p "$F"; \
+RUN set -e; F=/tmp/sqlpackage-feed; mkdir -p "$F" /tmp/dotnet-home; \
     N="microsoft.sqlpackage.${SQLPACKAGE_VERSION}.nupkg"; \
     curl -fsSL "https://api.nuget.org/v3-flatcontainer/microsoft.sqlpackage/${SQLPACKAGE_VERSION}/${N}" -o "$F/$N"; \
     echo "${SQLPACKAGE_NUPKG_SHA512}  $F/$N" | sha512sum -c -; \
