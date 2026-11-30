@@ -1,0 +1,87 @@
+x86_64
+claude | /usr/local/bin/claude -> /opt/claude-code/claude | root | 2.1.325 (Claude Code)
+gh | /usr/bin/gh -> /usr/bin/gh | root | gh version 2.106.0 (2026-11-25)
+glab | /usr/bin/glab -> /usr/bin/glab | root | glab 1.92.1 (fcecef55)
+aws | /usr/local/bin/aws -> /usr/local/aws-cli/v2/2.34.31/dist/aws | root | aws-cli/2.34.31 Python/3.14.4 Linux/6.6.87.2-microsoft-standard-WSL2 exe/x86_64.ubuntu.26
+az | /usr/bin/az -> /usr/bin/az | root | 2.93.0	2.93.0	1.1.0	
+openspec | /usr/bin/openspec -> /usr/lib/node_modules/@fission-ai/openspec/bin/openspec.js | root | 1.3.0
+uv | /usr/local/bin/uv -> /usr/local/bin/uv | root | uv 0.11.8 (x86_64-unknown-linux-gnu)
+uvx | /usr/local/bin/uvx -> /usr/local/bin/uvx | root | uvx 0.11.8 (x86_64-unknown-linux-gnu)
+node | /usr/bin/node -> /usr/bin/node | root | v20.20.2
+pnpm | /usr/bin/pnpm -> /usr/lib/node_modules/pnpm/bin/pnpm.cjs | root | 10.33.2
+pnpx | /usr/bin/pnpx -> /usr/lib/node_modules/pnpm/bin/pnpx.cjs | root |  ERROR  Unknown option: 'version'
+python3 | /usr/bin/python3 -> /usr/bin/python3.14 | root | Python 3.14.4
+tmux | /usr/bin/tmux -> /usr/bin/tmux | root | tmux: unknown option -- -
+git | /usr/bin/git -> /usr/bin/git | root | git version 2.53.0
+git-lfs | /usr/bin/git-lfs -> /usr/bin/git-lfs | root | git-lfs/3.7.1 (GitHub; linux amd64; go 1.25.0)
+tfenv | /usr/local/bin/tfenv -> /opt/tfenv/bin/tfenv | claude | tfenv 3.0.0
+tofuenv | /usr/local/bin/tofuenv -> /opt/tofuenv/bin/tofuenv | claude | tofuenv 1.0.6
+java | /usr/bin/java -> /usr/lib/jvm/java-17-openjdk-amd64/bin/java | root | openjdk version "17.0.21.1" 2026-11-17
+javac | /usr/bin/javac -> /usr/lib/jvm/java-17-openjdk-amd64/bin/javac | root | javac 17.0.21.1
+gradle | /opt/gradle-8.10/bin/gradle -> /opt/gradle-8.10/bin/gradle | root | 
+sdkmanager | /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager -> /opt/android-sdk/cmdline-tools/latest/bin/sdkmanager | claude | 
+flutter | /opt/flutter/bin/flutter -> /opt/flutter/bin/flutter | claude | Flutter 3.44.9 • channel stable • https://github.com/flutter/flutter.git
+dart | /opt/flutter/bin/dart -> /opt/flutter/bin/dart | claude | Dart SDK version: 3.12.2 (stable) (Tue Jun 9 01:11:39 2026 -0700) on "linux_x64"
+chromedriver | /usr/local/bin/chromedriver -> /opt/chrome/chromedriver-linux64/chromedriver | root | ChromeDriver 151.0.7922.77 (ff37cfca210138f2a40b843b4a8195ab7e4fc7ff-refs/branch-heads/7922_47@{#19})
+dotnet | /opt/dotnet/dotnet -> /opt/dotnet/dotnet | root | 8.0.428 [/opt/dotnet/sdk];9.0.318 [/opt/dotnet/sdk];10.0.404 [/opt/dotnet/sdk];
+go | /usr/local/go/bin/go -> /usr/local/go/bin/go | root | go version go1.27.3 linux/amd64
+gofmt | /usr/local/go/bin/gofmt -> /usr/local/go/bin/gofmt | root | -
+staticcheck | MISSING
+sqlcmd | /usr/local/bin/sqlcmd -> /opt/sqlcmd/sqlcmd | root | sqlcmd: Install/Create/Query SQL Server, Azure SQL, and Tools
+sqlpackage | /usr/local/bin/sqlpackage -> /opt/sqlpackage/sqlpackage | root | 170.6.60.2
+CHROME_EXECUTABLE=/opt/chrome/chrome-wrapper | Google Chrome for Testing 151.0.7922.77 
+playwright 1.62.0
+--- owners
+claude /opt/android-sdk
+root /opt/az
+root /opt/chrome
+root /opt/claude-code
+root /opt/dotnet
+claude /opt/flutter
+root /opt/gradle-8.10
+root /opt/sqlcmd
+root /opt/sqlpackage
+claude /opt/tfenv
+claude /opt/tofuenv
+root /usr/local/go
+root /usr/local/aws-cli
+--- /usr/local/bin
+aws
+aws_completer
+chromedriver
+claude
+claude-docker-entrypoint
+dotnet
+google-chrome
+playwright
+sqlcmd
+sqlpackage
+terraform
+tfenv
+tofu
+tofuenv
+uv
+uvx
+--- env
+ANDROID_HOME=/opt/android-sdk
+ANDROID_SDK_ROOT=/opt/android-sdk
+CHROME_EXECUTABLE=/opt/chrome/chrome-wrapper
+CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
+DISABLE_AUTOUPDATER=1
+DOTNET_CLI_TELEMETRY_OPTOUT=1
+DOTNET_NOLOGO=1
+DOTNET_ROOT=/opt/dotnet
+EnableSourceControlManagerQueries=false
+FLUTTER_ROOT=/opt/flutter
+GOPATH=/home/claude/go
+HOME=/home/claude
+HOSTNAME=2175e557240d
+IS_SANDBOX=1
+LANG=C.UTF-8
+LC_ALL=C.UTF-8
+NPM_CONFIG_PREFIX=/home/claude/.local
+PATH=/usr/local/go/bin:/home/claude/go/bin:/opt/dotnet:/home/claude/.dotnet/tools:/opt/flutter/bin:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/opt/gradle-8.10/bin:/home/claude/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+PUB_CACHE=/home/claude/.pub-cache
+PWD=/workspaces
+SHLVL=1
+_=/usr/bin/env
