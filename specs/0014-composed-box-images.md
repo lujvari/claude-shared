@@ -16,10 +16,10 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 - REQ-6: When an image already exists for the same base, the same feature set and the same feature recipes, the launch SHALL use it with no build and no network access.
 - REQ-7: When no such image exists, the launch SHALL build it and then start the box, with or without a TTY and with no prompt.
 - REQ-8: A build SHALL receive no credential, no workspace and no home volume, and SHALL run nothing that comes from a workspace.
-- REQ-9: Nothing inside a box or its workspaces SHALL change which features its next launch gets or what a feature installs. The one exception is a box launched with `--tools`, which can already change the launcher itself.
+- REQ-9: Nothing inside a box or its workspaces SHALL change which features its next launch gets or what a feature installs. The one exception is a box that can already change the launcher itself: one launched with `--tools`, or one whose workspace is the launcher directory or inside it.
 - REQ-10: A failed build SHALL leave no image a later launch would take for the finished one. The launch SHALL print the failing feature and the end of its log, then start the box on that box's last good image with one line naming what is missing or stale; with no last good image it SHALL stop non-zero.
 - REQ-11: A base rebuild SHALL NOT download again a feature whose recipe did not change.
-- REQ-12: Boxes with the same feature set SHALL share one image, and boxes with different sets SHALL share the stored layers of the features they have in common.
+- REQ-12: Boxes with the same feature set SHALL share one image, and building a set SHALL NOT download again a feature another set has already built from the same recipe.
 - REQ-13: A box SHALL be able to print the catalog and which features it holds. Its instructions SHALL tell a session that lacks a tool to ask the owner for a relaunch with `--with <feature>`, or, for a tool not in the catalog, to queue a request to the tooling box.
 - REQ-14: `--with full` SHALL select every feature, giving the tool set of today's image.
 - REQ-15: A launch that names no feature SHALL get `full` until every shipped launcher names its own features and each has been checked in its box; from then on it SHALL get the base only.
@@ -57,7 +57,7 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 ### Scenario: Fleet relaunch after a change
 - **Given** a rebuilt base and a relaunch of every box with no TTY
 - **When** the boxes start
-- **Then** each is built as needed with no prompt and none is skipped
+- **Then** each is built as needed with no prompt and none is skipped, and composed images no box refers to any more are removed
 
 ### Scenario: Box tries to add a tool by itself
 - **Given** a session that edits any file in its workspace or home volume
@@ -68,6 +68,41 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 - **Given** a launch with `--with fluter`
 - **When** `run.sh` parses it
 - **Then** it stops before building, names `fluter` and lists the catalog
+
+### Scenario: Credential flag brings its CLI
+- **Given** a launch with `--aws` and no `--with`
+- **When** the box starts
+- **Then** `aws --version` works in it
+
+### Scenario: Build sees nothing of the box
+- **Given** a launch with credential flags, workspaces and a home volume that builds an image
+- **When** the build runs
+- **Then** it receives none of them, and its only input is the feature catalog
+
+### Scenario: Two boxes, same set
+- **Given** two launchers that name `dotnet,sql`, and a third that names `dotnet` and launches after them
+- **When** all three start
+- **Then** the first two run on one image and the third downloads no .NET SDK
+
+### Scenario: Session asks what it has
+- **Given** a box launched with `--with go`
+- **When** the session runs `claude-docker-features`
+- **Then** it prints the catalog and `go` as the box's feature
+
+### Scenario: No feature named
+- **Given** a launch that names no feature
+- **When** the box starts before the default flips
+- **Then** it has every tool today's image has, as with `--with full`; after the flip it has none of the feature tools
+
+### Scenario: Child image
+- **Given** `CLAUDE_DOCKER_IMAGE` naming an image built `FROM claude-code:local` with its own extras
+- **When** a box is launched with `--with go`, and again with `--ephemeral`
+- **Then** both launches run one image holding the extras and `go`
+
+### Scenario: Recipe edited
+- **Given** an edit to the `go` recipe since a box's last build
+- **When** that box, which names `go`, is launched, and then a box that does not
+- **Then** the first prints `go` as changed before building; the second prints nothing and builds nothing
 
 ## Constraints
 
