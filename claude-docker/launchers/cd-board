@@ -8,4 +8,5 @@ set -euo pipefail
 # The architecture model rides along second; see README.md (multi-workspace).
 cd_workspace "laslo/family-board"; board=$ws
 cd_workspace "laslo/architecture"; arch=$ws
-exec "$CD_RUN" --claude-auth --gh "$board" "$arch" "$@"
+# Features this box builds with (spec 0014).
+exec "$CD_RUN" --with playwright --claude-auth --gh "$board" "$arch" "$@"
