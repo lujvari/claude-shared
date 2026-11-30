@@ -3,17 +3,20 @@
 The stub broker records each call and answers `register` with scripted exit
 codes; the stub docker answers `ps` with a scripted container id. Covers a
 clean register and teardown, both live-box refusals, crash-leftover recovery,
-a broker refusal, and the flag checks run.sh makes before anything else.
+a broker refusal, the detached on-demand watch, and the flag checks run.sh
+makes before anything else.
 
 Run: python3 -m unittest lib/test_stage.py
 """
 
 import fcntl
+import json
 import os
 import shutil
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +25,20 @@ RUN = os.path.join(os.path.dirname(HERE), "run.sh")
 
 BROKER = r"""#!/usr/bin/env python3
 import json, os, sys
+if sys.argv[1] == "watch":
+    try:
+        os.fstat(8)
+        fd8 = True
+    except OSError:
+        fd8 = False
+    rec = {"argv": sys.argv[1:], "bus": os.environ.get("CLAUDE_DOCKER_BUS_DIR"),
+           "own_session": os.getsid(0) == os.getpid(), "fd8": fd8,
+           "stdin_tty": os.isatty(0)}
+    tmp = os.environ["STUB_WATCH"] + ".tmp"
+    json.dump(rec, open(tmp, "w"))
+    os.rename(tmp, os.environ["STUB_WATCH"])
+    print("watch log line")
+    sys.exit(0)
 log = os.environ["STUB_LOG"]
 calls = json.load(open(log)) if os.path.exists(log) else []
 calls.append({"argv": sys.argv[1:], "bus": os.environ.get("CLAUDE_DOCKER_BUS_DIR")})
@@ -52,6 +69,7 @@ class StageTest(unittest.TestCase):
         self._write(self.broker, BROKER)
         self._write(os.path.join(self.bin, "docker"), DOCKER)
         self.log = os.path.join(self.tmp, "calls.json")
+        self.watch = os.path.join(self.tmp, "watch.json")
 
     def _write(self, path, text):
         with open(path, "w") as f:
@@ -61,7 +79,7 @@ class StageTest(unittest.TestCase):
     def run_lib(self, body, **env):
         script = f'set -euo pipefail\n. "{LIB}"\n{body}\n'
         e = {"PATH": f"{self.bin}:{os.environ['PATH']}", "HOME": self.tmp,
-             "STUB_LOG": self.log, **env}
+             "STUB_LOG": self.log, "STUB_WATCH": self.watch, **env}
         return subprocess.run(["bash", "-c", script], env=e, capture_output=True, text=True)
 
     def calls(self):
@@ -118,10 +136,48 @@ class StageTest(unittest.TestCase):
         self.assertIn("--stage demo: unknown project: nope", r.stderr)
         self.assertEqual(self.calls(), [["register", "laslo.demo", "demo"]])
 
-    def test_missing_broker_refuses(self):
-        r = self.run_lib('stage_start /nonexistent/stage_broker.py /b k p || echo refused')
+    def watched(self):
+        for _ in range(100):
+            if os.path.exists(self.watch):
+                with open(self.watch) as f:
+                    return json.load(f)
+            time.sleep(0.05)
+        return None
+
+    def test_missing_broker_refuses_naming_install(self):
+        r = self.run_lib('stage_start /nonexistent/stage_broker.py /b k p || echo refused',
+                         CLAUDE_DOCKER_DEV_ROOT="/dev-root")
         self.assertIn("refused", r.stdout)
         self.assertIn("no broker at /nonexistent/stage_broker.py", r.stderr)
+        self.assertIn("python3 /dev-root/tools/stage-broker/stage_broker.py install", r.stderr)
+
+    def test_start_spawns_detached_watch(self):
+        # fd 8 open in the caller stands in for the key lock run.sh holds.
+        r = self.run_lib(f'exec 8>"{self.tmp}/held"; '
+                         f'stage_start "{self.broker}" /bus-dir laslo.demo demo')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        w = self.watched()
+        self.assertIsNotNone(w, "no watch was spawned")
+        self.assertEqual(w["argv"], ["watch", "--idle-exit", "600"])
+        self.assertEqual(w["bus"], "/bus-dir")
+        self.assertFalse(w["fd8"], "watch inherited fd 8")
+        self.assertFalse(w["stdin_tty"])
+        if shutil.which("setsid"):
+            self.assertTrue(w["own_session"])
+        log = os.path.join(self.tmp, ".stage-broker", "watch.log")
+        for _ in range(100):
+            if os.path.exists(log) and os.path.getsize(log):
+                break
+            time.sleep(0.05)
+        with open(log) as f:
+            self.assertIn("watch log line", f.read())
+
+    def test_refused_start_has_still_spawned_watch(self):
+        # The watch goes out before the key checks; a spare one exits at once
+        # (lock held) or on idle, so nothing leaks.
+        r = self.start(STUB_PS="abc123\n")
+        self.assertIn("a running container already has the key", r.stderr)
+        self.assertIsNotNone(self.watched())
 
     def test_teardown_failure_reports_but_never_fails(self):
         r = self.start(STUB_TEARDOWN="1")
