@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-# claude-docker launcher: self-edit the launcher tooling, and the kits it ships.
+# claude-docker launcher: self-edit the launcher tooling.
 # --tools mounts the launcher dir read-WRITE (it is read-only elsewhere), so
-# this is the session that can change run.sh and these launchers.
+# this is the session that can change run.sh and these launchers. --gh so it
+# pushes to github.com/lujvari, the same credential cd-mep and cd-rr forward.
 #
-# laslo/kits is mounted beside it because claude-docker work keeps reaching
-# into kits (agent-bus, hooks, the dev-workflow skills); without it that work
-# ran in unboxed host sessions. --gh so both repos (github.com/lujvari) push
-# from the box — the same credential cd-mep and cd-rr already forward.
-#
-# Pure kit work (skills, rules) routes to cd-kits; this box keeps kits for
-# work that spans both repos. Both boxes share the one kits checkout, so
-# commit by path, never `git add -A`.
+# No laslo/kits (spec 0011): kit work routes to cd-kits. A change that spans
+# both repos (agent-bus, hooks) adds it for that launch: `cd-tools +laslo/kits`.
+# cd-kits then shares the checkout, so commit by path, never `git add -A`.
 #
 # Stage-broker work (tools/stage-broker, spec 0002) routes to cd-stage, which
 # mounts this same claude-shared checkout read-only for claude-docker/:
@@ -22,6 +18,5 @@
 # can't rewrite the rules that govern the next one.
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/_lib.sh"
-cd_workspace "tools/claude-shared"; shared=$ws
-cd_workspace "laslo/kits";          kits=$ws
-exec "$CD_RUN" --claude-auth --tools --gh "$shared" "$kits" "$@"
+cd_workspace "tools/claude-shared"
+exec "$CD_RUN" --claude-auth --tools --gh "$ws" "$@"

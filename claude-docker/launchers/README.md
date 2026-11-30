@@ -113,7 +113,7 @@ sessions, so a host-side test run brings its own up. The mechanism (a shared
 Work that spans several trees calls `cd_workspace` once per tree and passes
 them all, keeping each path in a named variable; the first becomes the box's
 working directory and sets its mailbox and venv keys (see `cd-asr`,
-`cd-inat`, `cd-tools`). A tree passed twice — a launcher default plus a
+`cd-inat`, `cd-stage`). A tree passed twice — a launcher default plus a
 `+PATH` naming it again — is mounted once; two *different* trees with the same basename still
 fail run.sh's collision check.
 
@@ -124,10 +124,10 @@ model too. Up to three boxes then share that one checkout, so commit model
 edits by path, never `git add -A` (see "Concurrent Claude sessions on one
 checkout" in the main README).
 
-`cd-tools` and `cd-kits` share the `laslo/kits` checkout the same way.
-Pure kit work (skills, rules) goes to `cd-kits`; `cd-tools` keeps kits
-mounted for work that spans both repos (agent-bus, hooks). Commit by path,
-never `git add -A`.
+Kit work (skills, rules) goes to `cd-kits`. `cd-tools` doesn't mount
+`laslo/kits` (spec 0011); a change spanning both repos (agent-bus, hooks)
+launches `cd-tools +laslo/kits`, and while it runs the two boxes share that
+checkout: commit by path, never `git add -A`.
 
 `cd-stage` takes stage-broker work (`tools/stage-broker`, spec 0002) and
 mounts the `tools/claude-shared` checkout that `cd-tools` uses, without
