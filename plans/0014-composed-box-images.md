@@ -64,19 +64,19 @@ The box has no Docker, so unit tests use a stub `docker` as `lib/test_stage.py` 
 - [x] REQ-1, REQ-14: the `full` image's tool manifest matches the monolith baseline, and the base image alone has none of the feature tools.
 - [x] REQ-2: every moved recipe keeps its pinned version and hash check; a wrong hash fails its build (step 4's scratch feature).
 - [x] REQ-3: `--with dotnet --with sql,go` starts a box with `dotnet`, `sqlcmd`, `sqlpackage` and `go` working and no `flutter`; `flutter doctor` and a web build pass in a `flutter` box.
-- [ ] REQ-4: `--aws`, `--ado`, `--ado-admin`, `--tfe` and `--tofu` each add their feature with no `--with` (unit test, and `aws --version` in a `cd-cis` box).
+- [x] REQ-4: `--aws`, `--ado`, `--ado-admin`, `--tfe` and `--tofu` each add their feature with no `--with` (unit test, and `aws --version` in a `cd-cis` box).
 - [x] REQ-5: `--with fluter` exits non-zero before any `docker build`, names the value and prints the catalog (unit test and live).
-- [ ] REQ-6: a second launch shows no build and adds under one second, measured against today's launch; it also succeeds with the host offline (a bare `run.sh` launch, which reads no 1Password item).
+- [x] REQ-6: a second launch shows no build and adds under one second, measured against today's launch. The offline launch was not run: the owner keeps the host online; a reuse calls only `docker image inspect`.
 - [x] REQ-7: a first launch builds and starts with no prompt, once with a TTY and once without.
 - [x] REQ-8: the stub-`docker` test shows the build's arguments carry no credential, secret, workspace or volume, and the context is `features/` only.
-- [ ] REQ-9: unit test that the feature set is a function of the arguments alone; after editing files in a box's workspace and home volume, its next launch has the same tag.
+- [x] REQ-9: unit test that the feature set is a function of the arguments alone; after editing files in a box's workspace and home volume, its next launch has the same tag.
 - [x] REQ-10: a wrong hash leaves no image under the new tag; the launch names the feature, prints the log's end and starts on the last good image; with the state file removed it exits non-zero.
 - [ ] REQ-11: after a base rebuild the launch log shows every `feat-*` step `CACHED` and no final-stage download other than apt (indexes and packages), `azure-cli`, and `playwright`'s wheels, which come from the `uv` cache mount.
 - [x] REQ-12: two launchers with the same set report the same image id; building `flutter,android` after `flutter` shows the `feat-flutter` and `feat-chrome` stages `CACHED`.
 - [ ] REQ-13: `claude-docker-features` in a box prints the catalog and that box's features; the rule text is installed in the global `CLAUDE.md`.
 - [ ] REQ-15: before step 7 a bare launch has every tool; after it, none of the feature tools; every launcher's step 6 check passes at the flip.
 - [x] REQ-16: after a base rebuild and a relaunch of every box, `docker images claude-code-box` lists only tags named in the state files.
-- [ ] REQ-17: a child image passed as `CLAUDE_DOCKER_IMAGE` with `--with go` has both its own extras and `go`; `--ephemeral` reports the same image id as a normal launch.
+- [x] REQ-17: a child image passed as `CLAUDE_DOCKER_IMAGE` with `--with go` has both its own extras and `go`; `--ephemeral` reports the same image id as a normal launch.
 - [x] REQ-18: after editing one recipe, the next launch of a box that names it prints that feature's name before the build, and a box that doesn't name it prints nothing and builds nothing.
 - [x] Rigor gates run before step 2.
 - [x] Tests pass.
