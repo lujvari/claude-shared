@@ -25,4 +25,5 @@ export CLAUDE_DOCKER_GITLAB_HOSTS=sbp.gitlab.schubergphilis.com
 # the read fails.
 export CLAUDE_DOCKER_GITHUB_PROFILE=inat
 export CLAUDE_DOCKER_GITHUB_INAT_OP_REF="${CLAUDE_DOCKER_GITHUB_INAT_OP_REF:-op://claude-docker/inat-github-ro/credential}"
-exec "$CD_RUN" --claude-auth --glab --gh "$inat" "$kits" "$@"
+# Features this box builds with (spec 0014).
+exec "$CD_RUN" --with go --claude-auth --glab --gh "$inat" "$kits" "$@"
