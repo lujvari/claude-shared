@@ -4,7 +4,7 @@
 # this is the session that can change run.sh and these launchers. --gh so it
 # pushes to github.com/lujvari, the same credential cd-mep and cd-rr forward.
 #
-# No laslo/kits (spec 0011): kit work routes to cd-kits. A change that spans
+# No laslo/kits (spec 0012): kit work routes to cd-kits. A change that spans
 # both repos (agent-bus, hooks) adds it for that launch: `cd-tools +laslo/kits`.
 # cd-kits then shares the checkout, so commit by path, never `git add -A`.
 #

@@ -1,8 +1,8 @@
-# Plan 0011 — cd-tools without kits
+# Plan 0012 — cd-tools without kits
 
-**Spec:** specs/0011-cd-tools-without-kits.md
+**Spec:** specs/0012-cd-tools-without-kits.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -15,4 +15,4 @@
 
 - [x] REQ-1/REQ-2: build a scratch dev root holding a copy of the launchers, a `run.sh` stub that echoes its args, and empty `tools/claude-shared` and `laslo/kits` dirs. Then `cd-tools -- --continue` prints `--claude-auth --tools --gh <dev>/tools/claude-shared -- --continue`, and `cd-tools +laslo/kits` passes `+laslo/kits` after the workspace. run.sh's existing `+PATH` handling (`run.sh:485`) mounts it second. — verified: `--claude-auth --tools --gh <dev>/tools/claude-shared -- --continue` and `... <dev>/tools/claude-shared +laslo/kits`; cd-kits unchanged (`--claude-auth --gh <dev>/laslo/kits`).
 - [x] REQ-3: `grep -n kits` over cd-tools, cd-kits and README shows no default kits mount and no shared-checkout claim; `bash -n` on both launchers. — verified.
-- [ ] Live: the host pulls; then in `cd-tools`, `ls /workspaces` shows only `claude-shared`.
+- [x] Live: the host pulls; then in `cd-tools`, `ls /workspaces` shows only `claude-shared`. — verified: `ls /workspaces` is `claude-shared`, `AGENT_BUS_SELF=tools.claude-shared`.

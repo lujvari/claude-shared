@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # claude-docker launcher: kit content in laslo/kits (skills, rules, kit.json).
 # All kit work routes here. cd-tools mounts kits only when launched with
-# `+laslo/kits` for a change spanning both repos (spec 0011); while it is,
+# `+laslo/kits` for a change spanning both repos (spec 0012); while it is,
 # the two boxes share this checkout, so commit by path, never `git add -A`.
 #
 # kits only: run.sh's --ro is all-or-nothing, so claude-shared could only be

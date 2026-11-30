@@ -125,7 +125,7 @@ edits by path, never `git add -A` (see "Concurrent Claude sessions on one
 checkout" in the main README).
 
 Kit work (skills, rules) goes to `cd-kits`. `cd-tools` doesn't mount
-`laslo/kits` (spec 0011); a change spanning both repos (agent-bus, hooks)
+`laslo/kits` (spec 0012); a change spanning both repos (agent-bus, hooks)
 launches `cd-tools +laslo/kits`, and while it runs the two boxes share that
 checkout: commit by path, never `git add -A`.
 
