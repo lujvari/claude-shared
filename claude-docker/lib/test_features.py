@@ -21,6 +21,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "features.sh")
 REAL_FEATURES = os.path.join(os.path.dirname(HERE), "features")
+RUN = os.path.join(os.path.dirname(HERE), "run.sh")
 
 DOCKER = r"""#!/usr/bin/env python3
 import json, os, sys
@@ -396,7 +397,9 @@ class FeaturesTest(unittest.TestCase):
     def test_unsafe_box_key_stays_inside_the_state_dir(self):
         self.compose("alpha", key="../../evil key")
         sd = os.path.join(self.tmp, ".config", "claude-docker", "images")
-        self.assertIn(".._.._evil_key", os.listdir(sd))
+        self.assertIn("_.._.._evil_key", os.listdir(sd))
+        self.compose("alpha", key="..")
+        self.assertIn("_..", os.listdir(sd))
 
     # --- the shipped catalog ---
 
@@ -404,6 +407,45 @@ class FeaturesTest(unittest.TestCase):
     def test_shipped_catalog_resolves_full(self):
         r = self.resolve("full", d=REAL_FEATURES)
         self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class RunWithTest(unittest.TestCase):
+    """run.sh checks --with before building, reading or launching anything."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.log = os.path.join(self.tmp, "calls.json")
+        os.makedirs(os.path.join(self.tmp, "bin"))
+        path = os.path.join(self.tmp, "bin", "docker")
+        with open(path, "w") as f:
+            f.write(DOCKER)
+        os.chmod(path, 0o755)
+
+    def run_sh(self, *args):
+        env = {**os.environ, "CLAUDE_DOCKER_BUS_DIR": "", "HOME": self.tmp,
+               "PATH": f"{self.tmp}/bin:{os.environ['PATH']}",
+               "STUB_STORE": os.path.join(self.tmp, "store.json"), "STUB_LOG": self.log}
+        env.pop("CLAUDE_DOCKER_COMPOSE", None)
+        return subprocess.run(["bash", RUN, *args], capture_output=True, text=True, env=env,
+                              stdin=subprocess.DEVNULL)
+
+    def test_unknown_feature_stops_before_any_docker_call(self):
+        for args in (["--with", "fluter"], ["--with=go,fluter"], ["--with", "go", "--with", "fluter"]):
+            r = self.run_sh(*args, self.tmp)
+            self.assertEqual(r.returncode, 1, args)
+            self.assertIn("unknown feature 'fluter'", r.stderr, args)
+            self.assertIn("Catalog:", r.stderr, args)
+            self.assertFalse(os.path.exists(self.log), args)
+
+    def test_dangling_with_is_refused(self):
+        for args in (["--with"], ["--with="]):
+            r = self.run_sh(*args)
+            self.assertEqual(r.returncode, 1, args)
+            self.assertIn("--with needs a feature list", r.stderr, args)
+
+    def test_help_documents_with(self):
+        self.assertIn("--with LIST", self.run_sh("--help").stdout)
 
 
 if __name__ == "__main__":

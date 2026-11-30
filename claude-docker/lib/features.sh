@@ -265,7 +265,9 @@ features_compose() {
   fi
   short=$(printf '%s' "${id#sha256:}" | cut -c1-12)
   sd=$(_feat_state_dir)
-  state="$sd/$(printf '%s' "$key" | tr -c 'A-Za-z0-9._-' '_')"
+  state=$(printf '%s' "${key:-_}" | tr -c 'A-Za-z0-9._-' '_')
+  case "$state" in .*) state="_$state" ;; esac
+  state="$sd/$state"
   mkdir -p "$sd/.pending" "${XDG_CACHE_HOME:-$HOME/.cache}/claude-docker"
   df=$(mktemp "${TMPDIR:-/tmp}/claude-docker-df.XXXXXX")
   features_dockerfile "$dir" "claude-code-base:$short" "$id" "$names" >"$df"

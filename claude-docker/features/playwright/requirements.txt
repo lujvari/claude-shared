@@ -1,6 +1,6 @@
 # Python playwright for the system Python, installed with --require-hashes.
-# playwright must stay on the Chromium major of CHROME_FOR_TESTING_VERSION
-# (1.62.x <-> 151). Regenerate after a bump with:
+# playwright must stay on the Chromium major of CHROME_FOR_TESTING_VERSION in
+# features/chrome/stage.Dockerfile (1.62.x <-> 151). Regenerate after a bump with:
 #   echo "playwright==<ver>" > req.in
 #   uv pip compile --universal --generate-hashes --python-version 3.14 req.in
 greenlet==3.5.6 \
