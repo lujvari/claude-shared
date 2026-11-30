@@ -22,7 +22,7 @@
 
 **In the box.** `run.sh` passes `CLAUDE_DOCKER_FEATURES` (what this box holds) and `CLAUDE_DOCKER_FEATURE_CATALOG` (all names) as plain env, so neither can go stale in an image. A small `claude-docker-features` command in the base prints both. The relaunch rule itself belongs in the owner's global `CLAUDE.md`, next to the `+<path>` rule; this plan proposes the text and the host installs it.
 
-**Trust.** Recipes are repo content of `claude-shared`, like `run.sh`. The boxes that mount this repo read-write (cd-tools, cd-stage) can already change the launcher the host runs; an automatic build adds no new reach, but it does remove the manual `docker build` the owner runs today after a Dockerfile change. A recipe change now takes effect at the next launch of a box that names the feature.
+**Trust.** Recipes live in `claude-docker/features/`, inside the launcher directory, so `run.sh`'s existing safeguard covers them: any workspace mount that contains the launcher directory gets it overlaid read-only, and only `--tools` (cd-tools) lifts that. So cd-dev and cd-stage cannot edit a recipe, and cd-tools can, as it can already edit `run.sh`, which the host runs. An automatic build adds no new reach, but it does remove the manual `docker build` the owner runs today after a Dockerfile change. A recipe change now takes effect at the next launch of a box that names the feature.
 
 **Rollback.** Before step 2 the host tags today's image `claude-code:monolith`. `CLAUDE_DOCKER_FEATURES=off` makes `run.sh` use the image as given and ignore `--with`; with `CLAUDE_DOCKER_IMAGE=claude-code:monolith` that is today's behavior exactly. Both go away after the default flips and has run for a week.
 

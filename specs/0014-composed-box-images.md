@@ -16,7 +16,7 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 - REQ-6: When an image already exists for the same base, the same feature set and the same feature recipes, the launch SHALL use it with no build and no network access.
 - REQ-7: When no such image exists, the launch SHALL build it and then start the box, with or without a TTY and with no prompt.
 - REQ-8: A build SHALL receive no credential, no workspace and no home volume, and SHALL run nothing that comes from a workspace.
-- REQ-9: Nothing inside a box or its workspaces SHALL change which features its next launch gets or what a feature installs. The one exception is this repository in the boxes that mount it, which can already change the launcher itself.
+- REQ-9: Nothing inside a box or its workspaces SHALL change which features its next launch gets or what a feature installs. The one exception is a box launched with `--tools`, which can already change the launcher itself.
 - REQ-10: A failed build SHALL leave no image a later launch would take for the finished one. The launch SHALL print the failing feature and the end of its log, then start the box on that box's last good image with one line naming what is missing or stale; with no last good image it SHALL stop non-zero.
 - REQ-11: A base rebuild SHALL NOT download again a feature whose recipe did not change.
 - REQ-12: Boxes with the same feature set SHALL share one image, and boxes with different sets SHALL share the stored layers of the features they have in common.
