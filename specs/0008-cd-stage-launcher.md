@@ -1,6 +1,6 @@
 # 0008 — cd-stage launcher
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 
