@@ -81,12 +81,13 @@ Wrapper flags:
                       or --with dotnet,sql. `full` is every feature. Names come
                       from features/ beside this script; an unknown one stops
                       the launch. --aws adds aws, --ado/--ado-admin azure,
-                      --tfe/--tofu terraform. With no --with a box gets full
-                      (spec 0014 REQ-15). The image is composed and cached on
-                      first use; a changed recipe or base rebuilds it at the
-                      next launch, and a failed build starts the box on its
-                      last good image. CLAUDE_DOCKER_COMPOSE=off (exported)
-                      runs the image as given and ignores --with.
+                      --tfe/--tofu terraform. With no --with a box gets the
+                      base image only (spec 0014 REQ-15). The image is
+                      composed and cached on first use; a changed recipe or
+                      base rebuilds it at the next launch, and a failed
+                      build starts the box on its last good image.
+                      CLAUDE_DOCKER_COMPOSE=off (exported) runs the image
+                      as given and ignores --with.
   --aws               Opt in to AWS: mount ~/.aws/config + ~/.aws/sso (:ro)
                       so SSO profiles work. NO ambient AWS_* is forwarded
                       (an ambient static key outranks AWS_PROFILE and would
@@ -525,8 +526,8 @@ esac
 # Features (spec 0014): from --with and the credential flags only, never from a
 # workspace file, so nothing a box writes widens its next launch. Checked here,
 # before any build, 1Password read, token probe or stage registration (REQ-5).
-# FEATURES_DEFAULT is what a launch naming no feature gets.
-FEATURES_DEFAULT=full
+# FEATURES_DEFAULT is what a launch naming no feature gets: the base only.
+FEATURES_DEFAULT=
 # shellcheck source=lib/features.sh
 . "$SELF_DIR/lib/features.sh"
 [ "$want_with" = "1" ] && { echo "claude-docker: --with needs a feature list (e.g. --with go)" >&2; exit 1; }
