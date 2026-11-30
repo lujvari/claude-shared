@@ -4,5 +4,4 @@
 set -euo pipefail
 . "$(dirname "$(readlink -f "$0")")/_lib.sh"
 cd_workspace "clients/asr"
-# Features this box builds with (spec 0014).
-exec "$CD_RUN" --with dotnet --claude-auth "$ws" "$@"
+exec "$CD_RUN" --claude-auth "$ws" "$@"

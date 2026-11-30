@@ -14,4 +14,4 @@ export GITLAB_HOST=sbp.gitlab.schubergphilis.com
 export CLAUDE_DOCKER_GITLAB_HOSTS=sbp.gitlab.schubergphilis.com
 # --cis forwards CIS_API_KEY for the cis-local MCP server (op-ref in the env file).
 # Features this box builds with (spec 0014).
-exec "$CD_RUN" --with terraform,go,playwright --claude-auth --aws --glab --cis "$ws" "$@"
+exec "$CD_RUN" --with terraform,playwright --claude-auth --aws --glab --cis "$ws" "$@"
