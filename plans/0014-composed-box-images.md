@@ -2,7 +2,7 @@
 
 **Spec:** specs/0014-composed-box-images.md
 **Effort:** big
-**Status:** draft
+**Status:** approved
 
 ## Approach
 
@@ -16,13 +16,13 @@
 
 **Build on a miss.** Each resolved feature's stage is built as its own `--target` first, so a failure names its feature; then the final image. Output goes to the terminal with a TTY and always to `~/.cache/claude-docker/build-<tag>.log`; a failure prints the feature and the log's last lines. The build passes no `--secret`, no `--build-arg` from the environment and no workspace: its context is the `features/` directory only (REQ-8).
 
-**Last good image and pruning.** `~/.config/claude-docker/images/<box_key>` (host side, outside every mount) holds the tag and feature list of that box's last image that built. A failed build falls back to it. After a successful build, every `claude-code-box:*` tag that no such file names is removed with a plain `docker rmi`, which refuses an image a container still uses (REQ-16).
+**Last good image and pruning.** `~/.config/claude-docker/images/<box_key>` (host side, outside every mount) holds the tag, the base image id and each feature's recipe hash from that box's last image that built. On a miss the launch compares against it and prints one line before building: which features' recipes changed, or that the base did (REQ-18). A failed build falls back to it. After a successful build, every `claude-code-box:*` tag that no such file names is removed with a plain `docker rmi`, which refuses an image a container still uses (REQ-16).
 
 **Declaration.** Features come from `--with` on the command line (launchers pass theirs before `"$@"`, so a one-off `cd-rr --with go -- --continue` unites with it) and from the credential flags `--aws` (`aws`), `--ado` and `--ado-admin` (`azure`), `--tfe` and `--tofu` (`terraform`). No file in a workspace is read. `full` expands to the whole catalog. The no-name default is one variable in `run.sh`, shipped as `full` and set to empty in the last step.
 
 **In the box.** `run.sh` passes `CLAUDE_DOCKER_FEATURES` (what this box holds) and `CLAUDE_DOCKER_FEATURE_CATALOG` (all names) as plain env, so neither can go stale in an image. A small `claude-docker-features` command in the base prints both. The relaunch rule itself belongs in the owner's global `CLAUDE.md`, next to the `+<path>` rule; this plan proposes the text and the host installs it.
 
-**Trust.** Recipes live in `claude-docker/features/`, inside the launcher directory, so `run.sh`'s existing safeguard covers them: any workspace mount that contains the launcher directory gets it overlaid read-only, and only `--tools` (cd-tools) lifts that. So cd-dev and cd-stage cannot edit a recipe, and cd-tools can, as it can already edit `run.sh`, which the host runs. An automatic build adds no new reach, but it does remove the manual `docker build` the owner runs today after a Dockerfile change. A recipe change now takes effect at the next launch of a box that names the feature.
+**Trust.** Recipes live in `claude-docker/features/`, inside the launcher directory, so `run.sh`'s existing safeguard covers them: any workspace mount that contains the launcher directory gets it overlaid read-only, and only `--tools` (cd-tools) lifts that. So cd-dev and cd-stage cannot edit a recipe, and cd-tools can, as it can already edit `run.sh`, which the host runs. An automatic build adds no new reach, but it does remove the manual `docker build` the owner runs today after a Dockerfile change. A recipe change now takes effect at the next launch of a box that names the feature. The owner chose that over a pinned copy with review, with the changed-features line for visibility; pinning only recipes would leave `run.sh` unpinned.
 
 **Rollback.** Before step 2 the host tags today's image `claude-code:monolith`. `CLAUDE_DOCKER_FEATURES=off` makes `run.sh` use the image as given and ignore `--with`; with `CLAUDE_DOCKER_IMAGE=claude-code:monolith` that is today's behavior exactly. Both go away after the default flips and has run for a week.
 
@@ -77,5 +77,6 @@ The box has no Docker, so unit tests use a stub `docker` as `lib/test_stage.py` 
 - [ ] REQ-15: before step 7 a bare launch has every tool; after it, none of the feature tools; every launcher's step 6 check passes at the flip.
 - [ ] REQ-16: after a base rebuild and a relaunch of every box, `docker images claude-code-box` lists only tags named in the state files.
 - [ ] REQ-17: a child image passed as `CLAUDE_DOCKER_IMAGE` with `--with go` has both its own extras and `go`; `--ephemeral` reports the same image id as a normal launch.
+- [ ] REQ-18: after editing one recipe, the next launch of a box that names it prints that feature's name before the build, and a box that doesn't name it prints nothing and builds nothing.
 - [ ] Rigor gates run before step 2.
 - [ ] Tests pass.

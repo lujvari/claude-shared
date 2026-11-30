@@ -1,6 +1,6 @@
 # 0014 — Composed box images: slim base plus features per box
 
-**Status:** draft
+**Status:** approved
 
 ## Purpose
 
@@ -25,6 +25,7 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 - REQ-15: A launch that names no feature SHALL get `full` until every shipped launcher names its own features and each has been checked in its box; from then on it SHALL get the base only.
 - REQ-16: Composed images that no box's current feature set refers to and no container uses SHALL be removed when a newer one is built, so rebuilds do not grow disk use without bound.
 - REQ-17: `CLAUDE_DOCKER_IMAGE` SHALL keep working, with features composed on top of the image it names, and `--ephemeral` SHALL get the same composed image as a normal launch.
+- REQ-18: A launch that builds because a feature's recipe changed since that box's last build SHALL print one line naming the changed features before it builds. Recipe changes SHALL need no other step to take effect.
 
 ## Scenarios
 
@@ -76,6 +77,7 @@ Every box carries every tool any one box ever asked for: Flutter, the Android SD
 
 ## Out of scope
 
+- A review gate on recipe changes. Pinning the launcher, its hooks and the recipes together is a separate change.
 - 0006's repo setup script. It stays parked for a tool only one project will ever need.
 - Changing any tool's version, or adding tools the image does not ship today.
 - Letting a project repository declare features.
