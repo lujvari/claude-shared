@@ -1,6 +1,6 @@
 # 0011 — Stage broker state outside the code tree
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

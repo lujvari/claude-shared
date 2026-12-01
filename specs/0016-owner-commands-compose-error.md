@@ -1,6 +1,6 @@
 # 0016 — Owner commands report a compose failure in one line
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

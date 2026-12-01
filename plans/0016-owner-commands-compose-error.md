@@ -2,7 +2,7 @@
 
 **Spec:** specs/0016-owner-commands-compose-error.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 

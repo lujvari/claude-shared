@@ -2,7 +2,7 @@
 
 **Spec:** specs/0011-broker-state-home.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -22,5 +22,5 @@
 
 - [x] REQ-1: unit test — no argument, no env, `HOME` set to a temp dir: the audit log is created under `<HOME>/.stage-broker`; with `STAGE_BROKER_HOME` set, under that instead. — verified: `test_cli.Home` default and env tests pass.
 - [x] REQ-2: unit test — `STAGE_BROKER_HOME` set to the code dir, and to `<code dir>/x`: exit 2, reason printed, no `audit/` created. — verified: probe dir under the code tree not created; full suite 132 tests OK (12 skipped, as before).
-- [ ] REQ-3: live — after the owner's move, `ls /workspaces/stage-broker` in cd-stage lists only code, tests and `__pycache__`; `up` reply in cd-mep.
+- [x] REQ-3: live — after the owner's move, `ls /workspaces/stage-broker` in cd-stage lists only code, tests and `__pycache__`; `up` reply in cd-mep. — verified 2026-12-01: cd-stage lists only code, tests and `__pycache__`; a staged `cd-mep` box got `up`, `status` and `down` replies once `stage.json` named `stage.yml` under `~/.stage-broker` (it still held the relative path into the old code tree).
 - [x] REQ-4: `grep` shows `~/.stage-broker` in the docstring and CURRENT.md. — verified.
