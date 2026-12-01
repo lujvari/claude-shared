@@ -2,7 +2,7 @@
 
 **Spec:** specs/0017-stage-liveness-by-staged-box.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -16,7 +16,7 @@
 1. REQ-2 test first, then `live_boxes`; whole suite.
 2. CURRENT.md, OPEN.md; commit by path; send REQ-1 to the host for cd-tools.
 3. After REQ-1 lands, with no staged box running: owner runs `install` on WSL.
-4. Live: a staged `cd-mep` keeps its stack across a reaper pass (`status` still replies after two minutes); `docker inspect` shows `claude-docker.stage-key` on a staged box and an empty one on an unstaged box.
+4. Live: a staged `cd-mep` keeps its stack across a reaper pass (`status` still replies after two minutes); `docker inspect` shows `claude-docker.stage-key` on a staged box and an empty one on an unstaged box. — verified 2026-12-01 after `install` (only `stack.py` changed): a staged `cd-mep` answered `status` with the same ports before and after a 3-minute wait, then `down`; `docker ps` showed `stage=myEntryPoint` on it and an empty `stage=` on the nine other boxes.
 
 ## Acceptance Checklist
 

@@ -1,6 +1,6 @@
 # 0017 — A registration lives only while its staged box runs
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 
