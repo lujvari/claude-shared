@@ -185,23 +185,44 @@ fi
 # BRAIN_CF_ACCESS_* pair. User scope lives in ~/.claude.json, which is on the
 # shared claude-code-root volume, so an entry holds only ${VAR} placeholders
 # and Claude Code expands them at connect time (header expansion checked in
-# 2.1.304). Each is added once and never removed. A box without --brain still
-# sees the entries, warns about missing variables and gets a 403, but removing
-# them would break other boxes running at the same time. The write goes
-# through `claude mcp` so Claude Code's own writer touches the file. A failure
-# here only warns: the box still starts, just without that server.
+# 2.1.304). An entry is added only when missing, never overwritten. A box
+# without --brain still sees the user-scope entries, warns about missing
+# variables and gets a 403. The writes go through `claude mcp` so Claude
+# Code's own writer touches the file. A failure here only warns: the box
+# still starts, just without that server.
+#
+# family-board is for the dev-root session only (spec 0018): it is added at
+# local scope for /workspaces/dev, which only a session whose project is the
+# dev root sees, and only a box that mounts the dev root adds it. Its old
+# user-scope entry is retired on every start, because images built before 0018
+# still add it back.
+#
+# seed_access_mcp NAME URL [DIR]: user scope, or local scope for project DIR.
+# The add runs in a subshell so this script's working directory is untouched.
 seed_access_mcp() {
-  local name=$1 url=$2
-  jq -e --arg n "$name" '.mcpServers[$n]' "$HOME/.claude.json" >/dev/null 2>&1 && return 0
+  local name=$1 url=$2 dir=${3:-} scope=user path='.mcpServers[$n]'
+  if [ -n "$dir" ]; then
+    scope=local path='.projects[$d].mcpServers[$n]'
+  fi
+  jq -e --arg n "$name" --arg d "$dir" "$path" "$HOME/.claude.json" >/dev/null 2>&1 && return 0
   # Single quotes on purpose: the placeholders must reach the file unexpanded.
-  claude mcp add-json --scope user "$name" \
+  ( cd "${dir:-.}" && claude mcp add-json --scope "$scope" "$name" \
     '{"type":"http","url":"'"$url"'","headers":{"CF-Access-Client-Id":"${BRAIN_CF_ACCESS_CLIENT_ID}","CF-Access-Client-Secret":"${BRAIN_CF_ACCESS_CLIENT_SECRET}"}}' \
-    >/dev/null 2>&1 \
+    ) >/dev/null 2>&1 \
     || echo "claude-docker: could not add the $name MCP entry; $name is unavailable in this box" >&2
+}
+# retire_user_mcp NAME: remove a user-scope entry that is no longer wanted.
+retire_user_mcp() {
+  jq -e --arg n "$1" '.mcpServers[$n]' "$HOME/.claude.json" >/dev/null 2>&1 || return 0
+  claude mcp remove --scope user "$1" >/dev/null 2>&1 \
+    || echo "claude-docker: could not remove the retired user-scope $1 MCP entry" >&2
 }
 if [ -n "${BRAIN_CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${BRAIN_CF_ACCESS_CLIENT_SECRET:-}" ]; then
   seed_access_mcp brain https://brain.karansjet.dev/mcp
-  seed_access_mcp family-board https://family.karansjet.dev/mcp
+  if [ -d /workspaces/dev ]; then
+    seed_access_mcp family-board https://family.karansjet.dev/mcp /workspaces/dev
+  fi
+  retire_user_mcp family-board
 fi
 
 # `exec` so signals (Ctrl-C in tmux, container stop) reach claude/tmux
