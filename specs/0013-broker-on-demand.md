@@ -1,6 +1,6 @@
 # 0013 — Stage broker on demand, from a pinned copy
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

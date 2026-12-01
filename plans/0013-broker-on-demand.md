@@ -2,7 +2,7 @@
 
 **Spec:** specs/0013-broker-on-demand.md
 **Effort:** standard
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -17,7 +17,7 @@
 1. Broker code and tests here; prove with the whole suite.
 2. CURRENT.md, OPEN.md; commit claude-shared by path; send REQ-5 to the host for cd-tools.
 3. Owner on WSL: stop the hand-run `watch`, run `install` from the tree, start `watch` from `~/.stage-broker/bin` until REQ-5 lands.
-4. Live, after REQ-5: `cd-mep --stage myentrypoint` with no `watch` running gets a `status` reply; a second `--stage` box leaves one `watch` process; ten minutes after the last box exits, `watch` is gone.
+4. Live, after REQ-5: `cd-mep --stage myentrypoint` with no `watch` running gets a `status` reply; a second `--stage` box leaves one `watch` process; ten minutes after the last box exits, `watch` is gone. — verified 2026-12-01: the only `watch` serving the staged `cd-mep` was the launcher's `--idle-exit 600` one; with two `cd-mep` boxes `pgrep -fc` printed 1; after the last registration went (13:32:48Z) no `watch` was left at 13:47Z. The first idle attempt was blocked by a stale registration, see 0017.
 
 ## Acceptance Checklist
 
