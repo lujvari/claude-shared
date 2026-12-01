@@ -294,5 +294,56 @@ class RunFlagTest(unittest.TestCase):
         self.assertIn("--stage needs the agent-bus mailbox", r.stderr)
 
 
+RECORDING_DOCKER = """#!/bin/sh
+printf '%s\\0' "$@" >> "$STUB_DOCKER_LOG"
+printf '\\n' >> "$STUB_DOCKER_LOG"
+exit 0
+"""
+
+
+class StageKeyLabelTest(unittest.TestCase):
+    """run.sh labels a staged box with its key and an unstaged one with "" (spec 0017 REQ-1)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.bin = os.path.join(self.tmp, "bin")
+        self.home = os.path.join(self.tmp, "home")
+        self.bus = os.path.join(self.tmp, "root", ".agent-bus")
+        self.ws = os.path.join(self.tmp, "root", "grp", "demo")
+        for d in (self.bin, os.path.join(self.home, ".claude"), self.bus, self.ws):
+            os.makedirs(d)
+        self.broker = os.path.join(self.tmp, "stage_broker.py")
+        for path, text in ((self.broker, BROKER),
+                           (os.path.join(self.bin, "docker"), RECORDING_DOCKER)):
+            with open(path, "w") as f:
+                f.write(text)
+            os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+        self.docker_log = os.path.join(self.tmp, "docker.log")
+
+    def labels(self, *args, **env):
+        e = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": self.home, "TERM": "dumb",
+             "CLAUDE_DOCKER_BUS_DIR": self.bus, "STUB_DOCKER_LOG": self.docker_log,
+             "STUB_LOG": os.path.join(self.tmp, "calls.json"),
+             "STUB_WATCH": os.path.join(self.tmp, "watch.json"), **env}
+        r = subprocess.run(["bash", RUN, *args, self.ws], env=e, stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(self.docker_log) as f:
+            runs = [l.split("\0")[:-1] for l in f.read().split("\n")]
+        argv = next(a for a in runs if a and a[0] == "run")
+        return [argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--label"]
+
+    def test_staged_box_carries_its_key(self):
+        labels = self.labels("--stage", "demo", CLAUDE_DOCKER_STAGE_BROKER=self.broker)
+        self.assertIn("claude-docker.stage-key=grp.demo", labels)
+        self.assertIn("claude-docker.bus-key=grp.demo", labels)
+
+    def test_unstaged_box_has_an_empty_key(self):
+        labels = self.labels()
+        self.assertIn("claude-docker.stage-key=", labels)
+        self.assertIn("claude-docker.bus-key=grp.demo", labels)
+
+
 if __name__ == "__main__":
     unittest.main()

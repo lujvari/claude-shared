@@ -2138,9 +2138,13 @@ if [ -n "$STAGE_PROJECT" ]; then
   fi
 fi
 
+# claude-docker.stage-key is the bus key only on a staged box, empty otherwise:
+# the broker keeps a registration alive only while a container carries it
+# (spec 0017), so an unstaged box sharing the bus key keeps nothing alive.
 docker run --rm "$DOCKER_TTY_FLAGS" \
   --label "claude-docker.box=${CLAUDE_DOCKER_BOX:-}" \
   --label "claude-docker.bus-key=${bus_key:-}" \
+  --label "claude-docker.stage-key=${STAGE_KEY:-}" \
   --user "$BOX_UID:$BOX_GID" \
   --security-opt no-new-privileges \
   --cap-drop ALL \

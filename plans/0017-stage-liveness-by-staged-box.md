@@ -20,5 +20,5 @@
 
 ## Acceptance Checklist
 
-- [ ] REQ-1: `run.sh` labels a staged box with its key and an unstaged box with an empty value (cd-tools; stubbed `run.sh` smoke).
+- [x] REQ-1: `run.sh` labels a staged box with its key and an unstaged box with an empty value (cd-tools; stubbed `run.sh` smoke). — verified: `test_stage.StageKeyLabelTest` fails without the label line, passes with it; lib suite 101 OK, 1 skipped.
 - [x] REQ-2: unit test — `live_boxes` returns the non-empty `claude-docker.stage-key` values and ignores `bus-key`. — verified: `test_stack.LiveBoxes` fails before the change, passes after; suite 148 OK, 12 skipped.
