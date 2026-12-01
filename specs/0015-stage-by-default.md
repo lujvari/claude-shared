@@ -1,6 +1,6 @@
 # 0015 — Stage for every box that has a stack
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

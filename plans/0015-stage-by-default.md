@@ -2,7 +2,7 @@
 
 **Spec:** specs/0015-stage-by-default.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -16,7 +16,7 @@
 1. `lookup` and tests here; whole suite.
 2. CURRENT.md, OPEN.md; commit by path; send REQ-2/3 to the host for cd-tools.
 3. Owner on WSL: `install` from the tree so the pinned copy has `lookup`.
-4. Live, after REQ-2/3: plain `cd-mep` is staged; a box with no stack launches unchanged; a second `cd-mep` warns and launches unstaged.
+4. Live, after REQ-2/3: plain `cd-mep` is staged; a box with no stack launches unchanged; a second `cd-mep` warns and launches unstaged. — verified 2026-12-01: `cd-mep` got `up`/`status`/`down` replies; `cd-tools` launched with no stage line; a second `cd-mep` printed `no stage for myentrypoint: a live box already has the key myEntryPoint; launching without it` and had an empty `STAGE_QUEUE`.
 
 ## Acceptance Checklist
 
