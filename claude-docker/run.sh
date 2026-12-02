@@ -1833,23 +1833,26 @@ elif grep -qF '~/.inat/rules/' "$CLAUDE_CONFIG_DIR/CLAUDE.md" 2>/dev/null; then
 fi
 
 # Statusline: mount the host script as-is, plus a thin wrapper at the canonical
-# path that prefixes a `docker:<flags>` tag when CLAUDE_DOCKER_FLAGS is set,
-# and a red `token-dead:<flags>` tag when the launch-time token probe saw a
-# rejected token (CLAUDE_DOCKER_REJECTED_TOKENS, set further down). The
-# wrapper is a no-op passthrough when neither is set so non-claude-docker runs
-# of the same file would behave identically.
+# path that prints the host statusline, then a second line with a yellow
+# `docker:<flags>` tag when CLAUDE_DOCKER_FLAGS is set and a red
+# `token-dead:<flags>` tag when the launch-time token probe saw a rejected
+# token (CLAUDE_DOCKER_REJECTED_TOKENS, set further down). With neither set it
+# is a passthrough, one line, so a plain run looks like the host (spec 0021).
 if [ -f "$CLAUDE_CONFIG_DIR/statusline-command.sh" ]; then
   cat >"$stage/statusline-command.sh" <<'WRAP'
 #!/bin/sh
-# claude-docker wrapper — prepends active opt-in flag tag to host statusline.
+# claude-docker wrapper — host statusline on line 1, opt-in tags on line 2.
 input=$(cat)
 body=$(printf '%s' "$input" | sh /home/claude/.claude/statusline-command.original.sh)
 tag=""
 [ -n "${CLAUDE_DOCKER_FLAGS:-}" ] \
-  && tag=$(printf '\033[33mdocker:%s\033[0m ' "$CLAUDE_DOCKER_FLAGS")
+  && tag=$(printf '\033[33mdocker:%s\033[0m' "$CLAUDE_DOCKER_FLAGS")
 [ -n "${CLAUDE_DOCKER_REJECTED_TOKENS:-}" ] \
-  && tag="$tag$(printf '\033[31mtoken-dead:%s\033[0m ' "$CLAUDE_DOCKER_REJECTED_TOKENS")"
-printf '%s%s' "$tag" "$body"
+  && tag="$tag${tag:+ }$(printf '\033[31mtoken-dead:%s\033[0m' "$CLAUDE_DOCKER_REJECTED_TOKENS")"
+if [ -z "$tag" ]; then printf '%s' "$body"
+elif [ -z "$body" ]; then printf '%s' "$tag"
+else printf '%s\n%s' "$body" "$tag"
+fi
 WRAP
   chmod +x "$stage/statusline-command.sh"
   MOUNT_ARGS+=(
