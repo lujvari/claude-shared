@@ -30,6 +30,10 @@ ARG AWSCLI_SHA256_AARCH64=932ff651397d5c56f78987fcdf736dfc62c2a32ed2c0e9c9ae96e9
 ARG UV_VERSION=0.11.8
 ARG UV_SHA256_X86_64=56dd1b66701ecb62fe896abb919444e4b83c5e8645cca953e6ddd496ff8a0feb
 ARG UV_SHA256_AARCH64=eee8dd658d20e5ac85fec9c2326b6cbc9d83a1eef09ef07433e58698ac849591
+# inat (schubergphilis/inat) — pin to the version the host runs; hash from the
+# release's SHA256SUMS. No Linux arm64 build is published.
+ARG INAT_VERSION=0.9.0
+ARG INAT_SHA256_X86_64=8c739542821f468ebe87a3ae4160de31d0fb70f24211bcf1f355b4274802f298
 ARG TFENV_VERSION=3.0.0
 ARG TFENV_SHA256=463132e45a211fa3faf85e62fdfaa9bb746343ff1954ccbad91cae743df3b648
 ARG TOFUENV_VERSION=1.0.7
@@ -176,6 +180,19 @@ RUN set -e; ARCH=$(uname -m); \
  && install -m 0755 "/tmp/uv/uv-${ARCH}-unknown-linux-gnu/uv" /usr/local/bin/uv \
  && install -m 0755 "/tmp/uv/uv-${ARCH}-unknown-linux-gnu/uvx" /usr/local/bin/uvx \
  && rm -rf /tmp/uv /tmp/uv.tar.gz
+
+# inat — static binary from the public GitHub release, sha256 pinned in ARG
+# like uv. It shells out to git, so the --gh/--glab/--ado credential helpers
+# cover its fetches. x86_64 only: other arches build without it (spec 0020).
+RUN set -e; ARCH=$(uname -m); \
+    if [ "$ARCH" != x86_64 ]; then echo "inat: no Linux build for $ARCH, skipped"; exit 0; fi; \
+    N="inat-${INAT_VERSION}-x86_64-unknown-linux-gnu"; \
+    curl -fsSL "https://github.com/schubergphilis/inat/releases/download/v${INAT_VERSION}/${N}.tar.gz" \
+      -o /tmp/inat.tar.gz \
+ && echo "${INAT_SHA256_X86_64}  /tmp/inat.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/inat.tar.gz -C /tmp \
+ && install -m 0755 "/tmp/${N}/inat" /usr/local/bin/inat \
+ && rm -rf "/tmp/${N}" /tmp/inat.tar.gz
 
 # claude-code — native binary, Anthropic's recommended install path.
 # Replicates the download+verify steps of claude.ai/install.sh without
