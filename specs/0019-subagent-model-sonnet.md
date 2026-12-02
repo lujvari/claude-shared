@@ -1,6 +1,6 @@
 # 0019 — Sonnet as the default subagent model in boxes
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 
