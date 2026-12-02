@@ -2,7 +2,7 @@
 
 **Spec:** specs/0021-statusline-two-lines.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Approach
 
@@ -21,5 +21,5 @@ Change only the wrapper that `run.sh` writes from its `WRAP` heredoc at launch. 
 - [x] REQ-3: no tag gives the host output alone, one line. — verified: `test_no_tags_is_passthrough`, `test_empty_tag_variables_count_as_unset`; the real host statusline with both variables unset printed one identical line.
 - [x] REQ-4: empty host output gives the tag line only. — verified: `test_empty_host_output_prints_only_tags`.
 - [x] REQ-5: the host statusline script is untouched. — verified: the diff changes only the generated wrapper in `run.sh`; the host file is still mounted read-only as `statusline-command.original.sh`.
-- [ ] REQ-1: in a relaunched box with opt-ins, Claude Code shows two statusline rows, the tags on the second, coloured, with no blank row.
-- [x] Tests pass: `python3 -m unittest discover -s claude-docker/lib` and `-s claude-docker/hooks`.
+- [x] REQ-1: in a relaunched box with opt-ins, Claude Code shows two statusline rows, the tags on the second, coloured, with no blank row. — verified: relaunched `cd-tools` (2026-12-02, `CLAUDE_DOCKER_FLAGS=gh,brain,auth`); the live `statusline-command.sh` printed the host line, then `\033[33mdocker:gh,brain,auth\033[0m` alone on line 2, no trailing newline.
+- [x] Tests pass: `python3 -m unittest discover -s claude-docker/lib` and `-s claude-docker/hooks`. — verified: 2026-12-02 in the relaunched box, lib 108 tests OK (1 skipped), hooks 26 tests OK.
