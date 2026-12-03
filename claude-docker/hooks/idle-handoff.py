@@ -15,7 +15,7 @@ One subcommand per hook event:
   start   SessionStart. Cancels a pending wake. On startup/clear it injects
           a fresh .claude/last-handoff.md as additionalContext and moves it
           to .used.md (a stale one goes to .stale.md, not injected).
-  guard   PreToolUse on Bash. Denies git commit/push while a wake has fired
+  guard   PreToolUse on Bash or PowerShell. Denies git commit/push while a wake has fired
           and no user prompt has followed.
   tags    Statusline helper: reads the statusline JSON, prints a coloured
           `cold` (no main-thread response for CLAUDE_IDLE_COLD_SECONDS,
@@ -348,7 +348,7 @@ def cmd_start(hook: dict) -> int:
 
 
 def cmd_guard(hook: dict) -> int:
-    if hook.get("tool_name") not in (None, "Bash"):
+    if hook.get("tool_name") not in (None, "Bash", "PowerShell"):
         return 0
     cmd = str((hook.get("tool_input") or {}).get("command") or "")
     if not GIT_WRITE.search(cmd):

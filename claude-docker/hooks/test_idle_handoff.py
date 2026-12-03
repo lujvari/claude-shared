@@ -297,6 +297,17 @@ class GuardTest(Base):
         self.assertEqual(self.guard("git status"), "")
         self.assertEqual(self.guard("ls .claude"), "")
 
+    def test_denies_powershell_tool_after_wake(self):
+        self.run_cmd("stop", self.hook())
+        out = self.run_cmd("guard", self.hook(
+            tool_name="PowerShell",
+            tool_input={"command": "Set-Location C:\\dev; git commit -m x"}))[1]
+        self.assertEqual(
+            json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
+        out = self.run_cmd("guard", self.hook(
+            tool_name="Write", tool_input={"command": "git commit"}))[1]
+        self.assertEqual(out, "")
+
     def test_prompt_lifts_guard(self):
         self.run_cmd("stop", self.hook())
         self.run_cmd("prompt", self.hook(prompt="go ahead"))

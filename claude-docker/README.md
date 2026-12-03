@@ -758,7 +758,7 @@ When you come back, the statusline tag line shows a cyan `cold` (the transcript 
 
 Wiring is in [`examples/settings.docker.json`](examples/settings.docker.json): `start` on SessionStart, `prompt` on UserPromptSubmit, `guard` on PreToolUse `Bash`, and `stop` on Stop with `"asyncRewake": true`. The box statusline wrapper calls `tags` itself. Stdlib-only Python, fails open; tests in `hooks/test_idle_handoff.py`.
 
-**Host wiring.** The host runs the same script from this checkout. In the host `settings.json`, add the four hooks with `python <checkout>\claude-docker\hooks\idle-handoff.py <start|prompt|guard|stop>`, with the same matchers, `asyncRewake` and timeouts as the example. To get the tags in the host statusline, pipe its stdin JSON to `idle-handoff.py tags` and append what it prints. Without `/proc` (Windows), the key falls back to `session_id`, and a "newest session for this cwd" record makes `/clear` cancel the wait.
+**Host wiring.** The host runs the same script from this checkout. In the host `settings.json`, add the four hooks with `python <checkout>\claude-docker\hooks\idle-handoff.py <start|prompt|guard|stop>`, with the same matchers (`guard` on `Bash|PowerShell` there), `asyncRewake` and timeouts as the example. To get the tags in the host statusline, pipe its stdin JSON to `idle-handoff.py tags` and append what it prints. Without `/proc` (Windows), the key falls back to `session_id`, and a "newest session for this cwd" record makes `/clear` cancel the wait.
 
 ## Specs
 
