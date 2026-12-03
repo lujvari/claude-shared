@@ -8,7 +8,8 @@
   "autoUpdates": false,
   "model": "opus[1m]",
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "100000"
   },
   "teammateMode": "tmux",
   "permissions": {
@@ -70,15 +71,6 @@
             "timeout": 10
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f $HOME/.claude/hooks/idle-handoff.py ]; then python3 $HOME/.claude/hooks/idle-handoff.py start; fi",
-            "timeout": 15
-          }
-        ]
       }
     ],
     "PreToolUse": [
@@ -97,16 +89,6 @@
           {
             "type": "command",
             "command": "if [ -f $HOME/.claude/hooks/deny-secret-reads.py ]; then python3 $HOME/.claude/hooks/deny-secret-reads.py; fi"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f $HOME/.claude/hooks/idle-handoff.py ]; then python3 $HOME/.claude/hooks/idle-handoff.py guard; fi",
-            "timeout": 10
           }
         ]
       }
@@ -139,27 +121,6 @@
             "type": "command",
             "command": "if [ -f $HOME/.claude/skills/agent-bus/bus.py ]; then python3 $HOME/.claude/skills/agent-bus/bus.py notice; fi; true",
             "timeout": 10
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f $HOME/.claude/hooks/idle-handoff.py ]; then python3 $HOME/.claude/hooks/idle-handoff.py prompt; fi",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f $HOME/.claude/hooks/idle-handoff.py ]; then python3 $HOME/.claude/hooks/idle-handoff.py stop; fi",
-            "asyncRewake": true,
-            "timeout": 3500
           }
         ]
       }

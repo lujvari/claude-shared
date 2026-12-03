@@ -1,6 +1,6 @@
 # 0022 — Idle auto-handoff and cold marker
 
-**Status:** approved
+**Status:** parked (2026-12-03): owner is trialling Claude Code's built-in idle compaction for two weeks instead (bus `20261203T112732Z-d181ab`). Code and tests stay in `claude-docker/hooks/`, unwired. The live check of `cold` was not run after the `5096d76` fix.
 
 ## Purpose
 
