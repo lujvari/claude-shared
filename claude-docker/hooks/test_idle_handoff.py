@@ -102,6 +102,25 @@ class StopTest(Base):
         self.run_cmd("prompt", self.hook(prompt="carry on"))
         self.assertEqual(self.run_cmd("stop", self.hook())[0], 2)
 
+    def test_wake_turn_prompt_does_not_rearm(self):
+        rc, _, err = self.run_cmd("stop", self.hook())
+        self.assertEqual(rc, 2)
+        wake = ("<task-notification>\n<summary>Stop hook feedback</summary>"
+                "\n</task-notification>\n<system-reminder>\nStop hook "
+                "blocking error from command \"Stop\": " + err)
+        self.run_cmd("prompt", self.hook(prompt=wake))
+        self.assertFalse(ih.proj_path(self.repo).exists())
+        self.assertEqual(self.run_cmd("stop", self.hook())[0], 0)
+        out = self.run_cmd("guard", self.hook(
+            tool_name="Bash", tool_input={"command": "git commit -m x"}))[1]
+        self.assertIn("deny", out)
+
+    def test_wake_turn_custom_prompt(self):
+        with mock.patch.dict(os.environ, {"CLAUDE_IDLE_HANDOFF_PROMPT": "custom"}):
+            self.assertEqual(self.run_cmd("stop", self.hook())[0], 2)
+        self.run_cmd("prompt", self.hook(prompt="custom"))
+        self.assertEqual(self.run_cmd("stop", self.hook())[0], 0)
+
     def test_small_context_no_wake(self):
         transcript(self.tr, 20_000)
         self.assertEqual(self.run_cmd("stop", self.hook())[0], 0)
@@ -216,10 +235,21 @@ class StartTest(Base):
         self.assertFalse((self.repo / ".claude/last-handoff.md").exists())
 
     def test_clear_prompt_does_not_make_handoff_stale(self):
+        for prompt in ("/clear", "/clear  ",
+                       "<command-name>/clear</command-name>\n"
+                       "<command-message>clear</command-message>\n"
+                       "<command-args></command-args>"):
+            with self.subTest(prompt=prompt):
+                self.handoff(age=60)
+                self.run_cmd("prompt", self.hook(prompt=prompt))
+                _, out, _ = self.run_cmd("start", self.hook(source="clear"))
+                self.assertIn("additionalContext", out)
+
+    def test_clear_lookalike_is_a_prompt(self):
         self.handoff(age=60)
-        self.run_cmd("prompt", self.hook(prompt="/clear"))
+        self.run_cmd("prompt", self.hook(prompt="/clearly not"))
         _, out, _ = self.run_cmd("start", self.hook(source="clear"))
-        self.assertIn("additionalContext", out)
+        self.assertEqual(out, "")
 
     def test_resume_and_compact_leave_file(self):
         p = self.handoff()

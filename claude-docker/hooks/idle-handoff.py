@@ -10,7 +10,8 @@ One subcommand per hook event:
           cancelled it and the session is big enough, it prints the wake
           prompt to stderr and exits 2, which wakes the session.
   prompt  UserPromptSubmit. Cancels a pending wake, re-arms "once per idle
-          period", records the project's last prompt time.
+          period", records the project's last prompt time. The wake turn's
+          own prompt (and /clear) is not a user prompt and is skipped.
   start   SessionStart. Cancels a pending wake. On startup/clear it injects
           a fresh .claude/last-handoff.md as additionalContext and moves it
           to .used.md (a stale one goes to .stale.md, not injected).
@@ -267,17 +268,35 @@ def cmd_stop(hook: dict) -> int:
         return 0
     if not still_mine():
         return 0
+    template = os.environ.get("CLAUDE_IDLE_HANDOFF_PROMPT") or DEFAULT_PROMPT
+    wake = template.replace("{minutes}", str(round(wait / 60)))
     state["fired"] = True
+    state["wake"] = wake.strip()
     save(sess_path(key), state)
     ensure_exclude(root)
-    template = os.environ.get("CLAUDE_IDLE_HANDOFF_PROMPT") or DEFAULT_PROMPT
-    sys.stderr.write(template.replace("{minutes}", str(round(wait / 60))) + "\n")
+    sys.stderr.write(wake + "\n")
     return WAKE_EXIT
 
 
+CLEAR_RE = re.compile(r"^/clear(\s|$)|<command-name>/clear</command-name>")
+
+
+def is_wake_turn(hook: dict) -> bool:
+    """The prompt that starts the wake turn itself: asyncRewake delivers the
+    wake (the stderr text, wrapped) through UserPromptSubmit. It must neither
+    re-arm nor count as a user prompt."""
+    key, _ = session_key(hook)
+    state = load(sess_path(key))
+    wake = state.get("wake")
+    return bool(state.get("fired") and isinstance(wake, str) and wake
+                and wake in str(hook.get("prompt") or ""))
+
+
 def cmd_prompt(hook: dict) -> int:
+    if is_wake_turn(hook):
+        return 0
     rearm(hook)
-    if str(hook.get("prompt") or "").strip() == "/clear":
+    if CLEAR_RE.search(str(hook.get("prompt") or "").strip()):
         return 0
     root = project_root(hook.get("cwd"))
     save(proj_path(root), {"last_prompt": time.time()})
