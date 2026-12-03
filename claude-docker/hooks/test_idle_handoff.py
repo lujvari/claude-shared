@@ -6,6 +6,7 @@ Run: cd hooks && python3 test_idle_handoff.py
 import importlib.util
 import io
 import json
+from datetime import datetime, timezone
 import os
 import shutil
 import subprocess
@@ -316,6 +317,41 @@ class TagsTest(Base):
 
     def test_warm_no_handoff_prints_nothing(self):
         self.assertEqual(self.tags(transcript_path=str(self.tr), cwd=str(self.repo)), "")
+
+    def stamp(self, *entries):
+        self.tr.write_text("".join(json.dumps(e) + "\n" for e in entries))
+
+    def iso(self, ago):
+        return datetime.fromtimestamp(time.time() - ago, timezone.utc) \
+            .isoformat().replace("+00:00", "Z")
+
+    def test_cold_from_last_response_not_mtime(self):
+        # A later away_summary write touches the file but not the cache.
+        self.stamp({"type": "assistant", "timestamp": self.iso(4000)},
+                   {"type": "system", "subtype": "away_summary",
+                    "timestamp": self.iso(10)})
+        self.assertEqual(self.tags(transcript_path=str(self.tr)),
+                         f"{ih.CYAN}cold{ih.RESET}")
+
+    def test_recent_response_is_warm_despite_old_mtime(self):
+        self.stamp({"type": "assistant", "timestamp": self.iso(30)})
+        t = time.time() - 4000
+        os.utime(self.tr, (t, t))
+        self.assertEqual(self.tags(transcript_path=str(self.tr)), "")
+
+    def test_sidechain_response_does_not_warm(self):
+        self.stamp({"type": "assistant", "timestamp": self.iso(4000)},
+                   {"type": "assistant", "isSidechain": True,
+                    "timestamp": self.iso(10)})
+        self.assertEqual(self.tags(transcript_path=str(self.tr)),
+                         f"{ih.CYAN}cold{ih.RESET}")
+
+    def test_bad_timestamp_falls_back_to_mtime(self):
+        self.stamp({"type": "assistant", "timestamp": "yesterday"})
+        t = time.time() - 4000
+        os.utime(self.tr, (t, t))
+        self.assertEqual(self.tags(transcript_path=str(self.tr)),
+                         f"{ih.CYAN}cold{ih.RESET}")
 
     def test_missing_transcript_not_cold(self):
         self.assertEqual(self.tags(transcript_path=str(self.tmp / "nope")), "")

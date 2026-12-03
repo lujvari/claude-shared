@@ -18,8 +18,8 @@ One subcommand per hook event:
   guard   PreToolUse on Bash. Denies git commit/push while a wake has fired
           and no user prompt has followed.
   tags    Statusline helper: reads the statusline JSON, prints a coloured
-          `cold` (transcript untouched for CLAUDE_IDLE_COLD_SECONDS, default
-          3600) and/or `handoff ready`.
+          `cold` (no main-thread response for CLAUDE_IDLE_COLD_SECONDS,
+          default 3600) and/or `handoff ready`.
 
 State lives in ~/.claude/idle-handoff/ (CLAUDE_IDLE_HANDOFF_STATE). The
 session key is the Claude Code process where /proc exists (session_id changes
@@ -37,6 +37,7 @@ import subprocess
 import sys
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 HANDOFF = Path(".claude") / "last-handoff.md"
@@ -193,8 +194,8 @@ def handoff_is_fresh(root: Path) -> bool:
 
 # --- transcript --------------------------------------------------------------
 
-def context_tokens(transcript):
-    """Input-side tokens of the last main-thread API call, or None."""
+def last_response(transcript):
+    """The last main-thread assistant entry in the transcript tail, or None."""
     if not transcript:
         return None
     try:
@@ -209,17 +210,39 @@ def context_tokens(transcript):
             d = json.loads(line)
         except ValueError:
             continue
-        if not isinstance(d, dict) or d.get("type") != "assistant" \
-                or d.get("isSidechain"):
-            continue
-        u = (d.get("message") or {}).get("usage") or {}
-        try:
-            return int(u.get("input_tokens", 0)) \
-                + int(u.get("cache_read_input_tokens", 0)) \
-                + int(u.get("cache_creation_input_tokens", 0))
-        except (TypeError, ValueError):
-            return None
+        if isinstance(d, dict) and d.get("type") == "assistant" \
+                and not d.get("isSidechain"):
+            return d
     return None
+
+
+def context_tokens(transcript):
+    """Input-side tokens of the last main-thread API call, or None."""
+    d = last_response(transcript)
+    if d is None:
+        return None
+    u = (d.get("message") or {}).get("usage") or {}
+    try:
+        return int(u.get("input_tokens", 0)) \
+            + int(u.get("cache_read_input_tokens", 0)) \
+            + int(u.get("cache_creation_input_tokens", 0))
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def last_response_time(transcript):
+    """Epoch seconds of the last main-thread response: the cache's last write.
+
+    Falls back to the transcript's mtime when no entry carries a timestamp.
+    Raises OSError when the transcript is missing."""
+    d = last_response(transcript) or {}
+    ts = d.get("timestamp")
+    if isinstance(ts, str):
+        try:
+            return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            pass
+    return os.path.getmtime(transcript)
 
 
 # --- subcommands -------------------------------------------------------------
@@ -347,7 +370,7 @@ def cmd_tags(status: dict) -> int:
     out = []
     tp = status.get("transcript_path")
     try:
-        if tp and time.time() - os.path.getmtime(tp) \
+        if tp and time.time() - last_response_time(tp) \
                 > env_num("CLAUDE_IDLE_COLD_SECONDS", 3600):
             out.append(CYAN + "cold" + RESET)
     except OSError:

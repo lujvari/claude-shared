@@ -14,7 +14,7 @@ A session left idle past the 1 h prompt-cache TTL pays a full cache rewrite when
 - REQ-4: While a wake has fired and no user prompt has followed, a Bash call that runs `git commit` or `git push` SHALL be denied.
 - REQ-5: The handoff file SHALL be `<project root>/.claude/last-handoff.md`, where the project root is the session cwd's git top level, or the cwd outside git. The hooks SHALL keep `.claude/last-handoff*.md` out of `git status` through the repo's `info/exclude`, without touching any tracked file.
 - REQ-6: On a session start from `startup` or `clear`, if the handoff file exists and is newer than the last user prompt recorded for that project root, its text SHALL be injected as `additionalContext` and the file moved to `.claude/last-handoff.used.md`. If it is older, it SHALL be moved to `.claude/last-handoff.stale.md` without being injected. `resume` and `compact` leave it in place.
-- REQ-7: The box statusline SHALL show `cold` on its tag line when the session transcript was last written more than 60 min ago, and `handoff ready` when the handoff file exists.
+- REQ-7: The box statusline SHALL show `cold` on its tag line when the session's last main-thread model response is more than 60 min old, and `handoff ready` when the handoff file exists. Transcript writes that are not main-thread responses (the away recap, attachments) SHALL NOT reset that clock.
 - REQ-8: The hooks SHALL run on the Windows host as well as in a box: stdlib Python only, no `/proc` dependency for correctness, state under the user's `~/.claude`, and any hook error fails open (exit 0, no wake, no deny).
 
 ## Scenarios
