@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.path.join(os.path.dirname(HERE), "run.sh")
 ORIGINAL = "/home/claude/.claude/statusline-command.original.sh"
 IDLE = "/home/claude/.claude/hooks/idle-handoff.py"
+SETTINGS = "/home/claude/.claude/settings.json"
 
 YELLOW, RED, RESET = "\033[33m", "\033[31m", "\033[0m"
 CYAN, GREEN = "\033[36m", "\033[32m"
@@ -28,7 +29,7 @@ def wrapper_source():
         text = f.read()
     m = re.search(r"<<'WRAP'\n(.*?)\nWRAP\n", text, re.S)
     assert m, "WRAP heredoc not found in run.sh"
-    assert ORIGINAL in m.group(1) and IDLE in m.group(1)
+    assert ORIGINAL in m.group(1) and IDLE in m.group(1) and SETTINGS in m.group(1)
     return m.group(1)
 
 
@@ -38,10 +39,19 @@ class StatuslineWrapperTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.host = os.path.join(self.tmp, "original.sh")
         self.idle = os.path.join(self.tmp, "idle-handoff.py")
+        self.settings = os.path.join(self.tmp, "settings.json")
+        self.wired(True)
         self.wrap = os.path.join(self.tmp, "wrap.sh")
         with open(self.wrap, "w", encoding="utf-8") as f:
             f.write(wrapper_source().replace(ORIGINAL, self.host)
-                    .replace(IDLE, self.idle) + "\n")
+                    .replace(IDLE, self.idle)
+                    .replace(SETTINGS, self.settings) + "\n")
+
+    def wired(self, on):
+        """Stub settings.json, naming the idle hook or not."""
+        cmd = "python3 idle-handoff.py stop" if on else "true"
+        with open(self.settings, "w", encoding="utf-8") as f:
+            f.write('{"hooks": {"Stop": [{"command": "%s"}]}}' % cmd)
 
     def idle_prints(self, text):
         """Stub hooks/idle-handoff.py: `tags` echoes its stdin into a file and
@@ -107,6 +117,17 @@ class StatuslineWrapperTest(unittest.TestCase):
 
     def test_idle_prints_nothing_is_passthrough(self):
         self.idle_prints("")
+        self.assertEqual(self.run_wrap("host"), "host")
+
+    def test_idle_hook_unwired_is_passthrough(self):
+        self.idle_prints(f"{GREEN}handoff ready{RESET}")
+        self.wired(False)
+        self.assertEqual(self.run_wrap("host"), "host")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "idle-in")))
+
+    def test_idle_settings_missing_is_passthrough(self):
+        self.idle_prints(f"{CYAN}cold{RESET}")
+        os.remove(self.settings)
         self.assertEqual(self.run_wrap("host"), "host")
 
     def test_idle_hook_missing_is_passthrough(self):

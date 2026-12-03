@@ -1838,7 +1838,8 @@ fi
 # `token-dead:<flags>` tag when the launch-time token probe saw a rejected
 # token (CLAUDE_DOCKER_REJECTED_TOKENS, set further down), then the cyan `cold`
 # and green `handoff ready` markers from hooks/idle-handoff.py when it is
-# shipped (spec 0022). With no tag it is a passthrough, one line, so a plain
+# shipped and wired in settings.json (spec 0022 REQ-7: a parked, unwired
+# hook would otherwise show a handoff nothing will ever consume). With no tag it is a passthrough, one line, so a plain
 # run looks like the host (spec 0021).
 if [ -f "$CLAUDE_CONFIG_DIR/statusline-command.sh" ]; then
   cat >"$stage/statusline-command.sh" <<'WRAP'
@@ -1852,7 +1853,9 @@ tag=""
 [ -n "${CLAUDE_DOCKER_REJECTED_TOKENS:-}" ] \
   && tag="$tag${tag:+ }$(printf '\033[31mtoken-dead:%s\033[0m' "$CLAUDE_DOCKER_REJECTED_TOKENS")"
 idle=/home/claude/.claude/hooks/idle-handoff.py
-[ -f "$idle" ] && extra=$(printf '%s' "$input" | python3 "$idle" tags 2>/dev/null) \
+settings=/home/claude/.claude/settings.json
+[ -f "$idle" ] && grep -q idle-handoff.py "$settings" 2>/dev/null \
+  && extra=$(printf '%s' "$input" | python3 "$idle" tags 2>/dev/null) \
   && [ -n "$extra" ] && tag="$tag${tag:+ }$extra"
 if [ -z "$tag" ]; then printf '%s' "$body"
 elif [ -z "$body" ]; then printf '%s' "$tag"
