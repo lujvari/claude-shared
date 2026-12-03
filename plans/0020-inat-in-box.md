@@ -2,7 +2,7 @@
 
 **Spec:** specs/0020-inat-in-box.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Approach
 
@@ -25,12 +25,12 @@ The 0014 composed-images worktree has its own base Dockerfile; the block goes th
 
 ## Acceptance Checklist
 
-- [ ] REQ-2: `docker build` of the image passes with the pinned hash; with one hex digit of `INAT_SHA256_X86_64` changed via `--build-arg`, the build fails at the inat step.
-  Host-only (the box has no Docker): asked of the host on the bus with the rebuild.
-- [ ] REQ-1: in a box from the rebuilt image, `inat --version` prints `inat version 0.9.0` and `command -v inat` is `/usr/local/bin/inat`.
+- [x] REQ-2: `docker build` of the image passes with the pinned hash; with one hex digit of `INAT_SHA256_X86_64` changed via `--build-arg`, the build fails at the inat step.
+  Host-only (the box has no Docker): asked of the host on the bus with the rebuild. — verified by host 2026-12-03 (bus 20261203T093039Z-72fb0c): build log `/tmp/inat.tar.gz: OK`; zero-hash build failed with "computed checksum did NOT match", nothing tagged.
+- [x] REQ-1: in a box from the rebuilt image, `inat --version` prints `inat version 0.9.0` and `command -v inat` is `/usr/local/bin/inat`. — verified in relaunched cd-tools 2026-12-03: both as stated.
 - [x] REQ-7: the inat block on a non-x86_64 arch takes the skip branch, prints a skip line and exits 0. — verified: a copy of the block (cleanup omitted) with `ARCH=aarch64` printed `inat: no Linux build for aarch64, skipped`, exit 0; the same copy with the pinned hash installed 0.9.0, and with a changed hash failed at `sha256sum -c` with nothing installed.
-- [ ] REQ-4: in a relaunched `cd-tools` box (`--gh`), `inat status` in `/workspaces/claude-shared` reports each kit (no "source unreachable"); `env | grep -ci inat` shows no inat credential variable.
-- [ ] REQ-5: in the same box (no `--glab`), in a scratch project, `inat sources add https://sbp.gitlab.schubergphilis.com/sbp-ai/kits.git` exits non-zero within 5 s naming the host, with no prompt.
-- [ ] REQ-3: after that `inat status`, `ls ~/.inat/cache` is non-empty; relaunch the box; it is still non-empty. `docker run --rm --entrypoint ls claude-code:local -A /home/claude/.inat` (host) lists only `rules` or nothing.
-- [ ] REQ-6: in the box, `touch ~/.inat/rules/x` fails with "Read-only file system".
+- [x] REQ-4: in a relaunched `cd-tools` box (`--gh`), `inat status` in `/workspaces/claude-shared` reports each kit (no "source unreachable"); `env | grep -ci inat` shows no inat credential variable. — verified 2026-12-03: kits/dev-workflow and kits/meta report "update available", none unreachable; grep count 0.
+- [ ] REQ-5: in the same box (no `--glab`), in a scratch project, `inat sources add https://sbp.gitlab.schubergphilis.com/sbp-ai/kits.git` exits non-zero within 5 s naming the host, with no prompt. — partial 2026-12-03: exits 1 in 0 s with no prompt, but the error is `git operation failed: authentication required: Repository not found.`, which names neither source nor host. That text comes from inat itself; tracked in OPEN.md.
+- [x] REQ-3: after that `inat status`, `ls ~/.inat/cache` is non-empty; relaunch the box; it is still non-empty. `docker run --rm --entrypoint ls claude-code:local -A /home/claude/.inat` (host) lists only `rules` or nothing. — verified 2026-12-03: cache non-empty; its `sbp` entry dates from 2026-05-20, older than this container (started 09:35Z), so the volume persists across relaunch; host check printed only `rules`.
+- [x] REQ-6: in the box, `touch ~/.inat/rules/x` fails with "Read-only file system". — verified 2026-12-03.
 - [x] Tests pass: `python3 -m unittest discover -s claude-docker/lib` and `-s claude-docker/hooks`. — verified: both OK (lib: 1 skipped), 2026-12-02.

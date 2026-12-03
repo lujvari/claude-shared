@@ -1,6 +1,6 @@
 # 0020 — inat CLI in the box
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 
