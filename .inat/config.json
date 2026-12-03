@@ -1,0 +1,144 @@
+{
+  "sources": [
+    {
+      "name": "kits",
+      "url": "https://github.com/lujvari/kits"
+    }
+  ],
+  "installed": {
+    "kits/dev-workflow": {
+      "tree": "19153c6d47e9d78f292a56fcfd3837217bbec0ab",
+      "names": [
+        "spec",
+        "plan",
+        "rigor",
+        "task",
+        "ship",
+        "code-review-and-approve",
+        "prepare-run",
+        "execute-run",
+        "review-run",
+        "delegation",
+        "spec-plan-code"
+      ],
+      "delivered": [
+        {
+          "path": ".claude/skills/spec/SKILL.md",
+          "hash": "8024000e77c6cc326ef9ac35d016ddf5234af3c6e49e424d14c42d3546d60302"
+        },
+        {
+          "path": ".claude/skills/plan/SKILL.md",
+          "hash": "876a6ff49b9fa1aa38c06ed88a9a9eaf7b279df9b652d137968df43b9d13e3f5"
+        },
+        {
+          "path": ".claude/skills/plan/spec-check.py",
+          "hash": "455c577b7cb792fcc17c11bf8eab97c10ead412efe863d87f283c92a5e4edced"
+        },
+        {
+          "path": ".claude/skills/plan/test_spec_check.py",
+          "hash": "914d90cc5a678d89d7664423c2040831bedb3e467f8694b2b083c4bf56699a65"
+        },
+        {
+          "path": ".claude/skills/rigor/SKILL.md",
+          "hash": "57420800dcdf13fcf7ae3a44b88b5f3297851af1b61f2fed6b1abffca8413ae7"
+        },
+        {
+          "path": ".claude/skills/task/SKILL.md",
+          "hash": "d9d216e8d3b03f83307d0c69c5e869d3925790b036128e70d9d035c79231bd5e"
+        },
+        {
+          "path": ".claude/skills/ship/SKILL.md",
+          "hash": "b331a9e45911d21216012cf7a271e778f3eb8c3d30ccea6f18a710f540c28406"
+        },
+        {
+          "path": ".claude/skills/code-review-and-approve/SKILL.md",
+          "hash": "de5f0ce86f85e216056cfce644af7dc02715783f430e9e4389a2a7d85756c388"
+        },
+        {
+          "path": ".claude/skills/code-review-and-approve/references/platforms.md",
+          "hash": "c4fa83676fe0a4d97067ab9468739ef9718d7d55ef7295f132bfacf35b23e5ef"
+        },
+        {
+          "path": ".claude/skills/prepare-run/SKILL.md",
+          "hash": "11b8eb455db5af221e5cc046d4cfbe079070096a93738154a820ddd440200ef9"
+        },
+        {
+          "path": ".claude/skills/execute-run/SKILL.md",
+          "hash": "376a52919bbd1035acdc9d98e4ca53070847f23893a305e56af56b418b637060"
+        },
+        {
+          "path": ".claude/skills/execute-run/overlap-check.py",
+          "hash": "c053cd54d7ac2c31f12ca00a858a563e8a77c4c8ec0d6f3f214485e54dfc3cca"
+        },
+        {
+          "path": ".claude/skills/execute-run/run-guard.py",
+          "hash": "2f53e38537a6a70aeacccd14c88a311f7cdb1ccf491cc550aabad33040a8ae70"
+        },
+        {
+          "path": ".claude/skills/execute-run/settings.example.json",
+          "hash": "dc2d4c773c25c45649da629266f314481a19cd02021c0b443bd3523dfe26ada5"
+        },
+        {
+          "path": ".claude/skills/execute-run/test_run_guard.py",
+          "hash": "1f767ae5c59b9038f499383724ace544b3576940f779c057496c11bb7f0951a6"
+        },
+        {
+          "path": ".claude/skills/review-run/SKILL.md",
+          "hash": "26cbf7c99f1ceaa3c994a9bc7ad33136bc310b847dfcc071291090a278b9bc32"
+        },
+        {
+          "path": ".inat/rules/delegation.md",
+          "hash": "8e60397aa1c341f9ba0308838e2bdc0faebff5ff034216f94caab22266d4203b"
+        },
+        {
+          "path": ".inat/rules/spec-plan-code.md",
+          "hash": "65f996477312673ae7dc1e1ef7114430ee830e974f58780a72285019a875a97f"
+        }
+      ]
+    },
+    "kits/meta": {
+      "tree": "b62434d17deb23700b14d5d7a645d9b8190fb6df",
+      "names": [
+        "open-items",
+        "skill-placement",
+        "reflect-session",
+        "handoff",
+        "context-hygiene",
+        "write-down-open-items"
+      ],
+      "delivered": [
+        {
+          "path": ".claude/skills/open-items/SKILL.md",
+          "hash": "e46571ccdbf4319f4d45f556795684c61671d67ccb302444dbb3eb94fcccbd0a"
+        },
+        {
+          "path": ".claude/skills/skill-placement/SKILL.md",
+          "hash": "bf320bd76dcb1fb16d8815539949c80a3d1ecdfda492df446e7f69b2bc8fc1dd"
+        },
+        {
+          "path": ".claude/skills/reflect-session/SKILL.md",
+          "hash": "f234c1aff61407389a83ce46d7971c51080909ad05dcbd75e9808fe91ceed257"
+        },
+        {
+          "path": ".claude/skills/handoff/SKILL.md",
+          "hash": "18bc514d7b1d07ee5dced776c4234865beffbc0d32c015a457b84b1531f4ab40"
+        },
+        {
+          "path": ".inat/rules/write-down-open-items.md",
+          "hash": "d798b276280c05fa945b0a8992890feba52a9e29138f730aec7e7093562de6fa"
+        }
+      ]
+    }
+  },
+  "agents": [
+    "claude-code"
+  ],
+  "builtinDelivered": {
+    "claude-code": [
+      {
+        "path": ".inat/rules/inat-usage.md",
+        "hash": "83aba8739558aad91c1c0c34f615fab98ffdc4574e52fed81aab9dcf4cfae0ff"
+      }
+    ]
+  }
+}
