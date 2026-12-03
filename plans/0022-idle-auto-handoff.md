@@ -37,11 +37,11 @@ One stdlib script, `claude-docker/hooks/idle-handoff.py`, with a subcommand per 
 
 ## Acceptance Checklist
 
-- [ ] REQ-1, REQ-2, REQ-3: the unit tests cover fire, no-fire (small context, already fired, fresh handoff, unreadable transcript) and cancel (prompt, start, new session for the cwd).
-- [ ] REQ-4: the unit tests cover `git commit`/`git push` denied while fired, allowed after a prompt, and other commands allowed.
-- [ ] REQ-5: the unit tests check the exclude lines are written once and that `git status --porcelain` stays clean with a handoff file present.
-- [ ] REQ-6: the unit tests cover fresh → injected + `.used.md`, stale → `.stale.md`, and `resume` → untouched.
-- [ ] REQ-7: the statusline tests cover `cold`, `handoff ready`, both, and the hook missing.
-- [ ] REQ-8: the unit tests cover the `session_id` fallback with no `/proc` and fail-open on garbage stdin.
+- [x] REQ-1, REQ-2, REQ-3: the unit tests cover fire, no-fire (small context, already fired, fresh handoff, unreadable transcript) and cancel (prompt, start, new session for the cwd). — verified 2026-12-03: `StopTest` (15 cases, incl. newest-Stop-wins and another process not cancelling).
+- [x] REQ-4: the unit tests cover `git commit`/`git push` denied while fired, allowed after a prompt, and other commands allowed. — verified: `GuardTest`.
+- [x] REQ-5: the unit tests check the exclude lines are written once and that `git status --porcelain` stays clean with a handoff file present. — verified: `test_git_status_stays_clean`, `test_wake_writes_exclude`, `test_outside_git_uses_cwd`.
+- [x] REQ-6: the unit tests cover fresh → injected + `.used.md`, stale → `.stale.md`, and `resume` → untouched. — verified: `StartTest`, incl. a `/clear` prompt not making the handoff stale.
+- [x] REQ-7: the statusline tests cover `cold`, `handoff ready`, both, and the hook missing. — verified: `TagsTest` and five new `lib/test_statusline.py` cases; `tags` on this box's live transcript printed cyan `cold` with a 0.5 s threshold, nothing at the default.
+- [x] REQ-8: the unit tests cover the `session_id` fallback with no `/proc` and fail-open on garbage stdin. — verified: `test_no_proc_fallback_*`, `MainTest` (garbage stdin and unknown subcommand exit 0). Live context estimate on this session: 129,716 tokens.
 - [ ] Live, in a relaunched box with a 120 s idle: the wake fires once, `.claude/last-handoff.md` is written, there is no commit, the tags show, and `/clear` injects the handoff.
-- [ ] Tests pass: `python3 -m unittest discover -s claude-docker/lib` and `-s claude-docker/hooks`.
+- [x] Tests pass: `python3 -m unittest discover -s claude-docker/lib` and `-s claude-docker/hooks`. — verified 2026-12-03: lib 113 OK (1 skipped), hooks 56 OK.

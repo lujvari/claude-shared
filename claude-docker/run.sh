@@ -1836,8 +1836,10 @@ fi
 # path that prints the host statusline, then a second line with a yellow
 # `docker:<flags>` tag when CLAUDE_DOCKER_FLAGS is set and a red
 # `token-dead:<flags>` tag when the launch-time token probe saw a rejected
-# token (CLAUDE_DOCKER_REJECTED_TOKENS, set further down). With neither set it
-# is a passthrough, one line, so a plain run looks like the host (spec 0021).
+# token (CLAUDE_DOCKER_REJECTED_TOKENS, set further down), then the cyan `cold`
+# and green `handoff ready` markers from hooks/idle-handoff.py when it is
+# shipped (spec 0022). With no tag it is a passthrough, one line, so a plain
+# run looks like the host (spec 0021).
 if [ -f "$CLAUDE_CONFIG_DIR/statusline-command.sh" ]; then
   cat >"$stage/statusline-command.sh" <<'WRAP'
 #!/bin/sh
@@ -1849,6 +1851,9 @@ tag=""
   && tag=$(printf '\033[33mdocker:%s\033[0m' "$CLAUDE_DOCKER_FLAGS")
 [ -n "${CLAUDE_DOCKER_REJECTED_TOKENS:-}" ] \
   && tag="$tag${tag:+ }$(printf '\033[31mtoken-dead:%s\033[0m' "$CLAUDE_DOCKER_REJECTED_TOKENS")"
+idle=/home/claude/.claude/hooks/idle-handoff.py
+[ -f "$idle" ] && extra=$(printf '%s' "$input" | python3 "$idle" tags 2>/dev/null) \
+  && [ -n "$extra" ] && tag="$tag${tag:+ }$extra"
 if [ -z "$tag" ]; then printf '%s' "$body"
 elif [ -z "$body" ]; then printf '%s' "$tag"
 else printf '%s\n%s' "$body" "$tag"

@@ -1,7 +1,8 @@
-"""Tests for the box statusline wrapper that run.sh generates (spec 0021).
+"""Tests for the box statusline wrapper that run.sh generates (specs 0021, 0022).
 
-The wrapper is taken from run.sh's WRAP heredoc as-is, with only the path of
-the host statusline swapped for a stub, and run under plain sh.
+The wrapper is taken from run.sh's WRAP heredoc as-is, with only the paths of
+the host statusline and of hooks/idle-handoff.py swapped for stubs, and run
+under plain sh.
 
 Run: python3 -m unittest lib/test_statusline.py
 """
@@ -16,8 +17,10 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUN = os.path.join(os.path.dirname(HERE), "run.sh")
 ORIGINAL = "/home/claude/.claude/statusline-command.original.sh"
+IDLE = "/home/claude/.claude/hooks/idle-handoff.py"
 
 YELLOW, RED, RESET = "\033[33m", "\033[31m", "\033[0m"
+CYAN, GREEN = "\033[36m", "\033[32m"
 
 
 def wrapper_source():
@@ -25,7 +28,7 @@ def wrapper_source():
         text = f.read()
     m = re.search(r"<<'WRAP'\n(.*?)\nWRAP\n", text, re.S)
     assert m, "WRAP heredoc not found in run.sh"
-    assert ORIGINAL in m.group(1)
+    assert ORIGINAL in m.group(1) and IDLE in m.group(1)
     return m.group(1)
 
 
@@ -34,9 +37,20 @@ class StatuslineWrapperTest(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.host = os.path.join(self.tmp, "original.sh")
+        self.idle = os.path.join(self.tmp, "idle-handoff.py")
         self.wrap = os.path.join(self.tmp, "wrap.sh")
         with open(self.wrap, "w", encoding="utf-8") as f:
-            f.write(wrapper_source().replace(ORIGINAL, self.host) + "\n")
+            f.write(wrapper_source().replace(ORIGINAL, self.host)
+                    .replace(IDLE, self.idle) + "\n")
+
+    def idle_prints(self, text):
+        """Stub hooks/idle-handoff.py: `tags` echoes its stdin into a file and
+        prints text."""
+        with open(self.idle, "w", encoding="utf-8") as f:
+            f.write("import sys\n"
+                    f"open({self.tmp + '/idle-in'!r}, 'w').write(sys.stdin.read())\n"
+                    "assert sys.argv[1] == 'tags'\n"
+                    f"sys.stdout.write({text!r})\n")
 
     def run_wrap(self, host_out, flags=None, rejected=None):
         with open(self.host, "w", encoding="utf-8") as f:
@@ -77,6 +91,32 @@ class StatuslineWrapperTest(unittest.TestCase):
     def test_no_trailing_space_or_newline(self):
         out = self.run_wrap("host", flags="gh", rejected="glab")
         self.assertFalse(out.endswith((" ", "\n")))
+
+    def test_idle_tags_join_line_two(self):
+        self.idle_prints(f"{CYAN}cold{RESET} {GREEN}handoff ready{RESET}")
+        out = self.run_wrap("host", flags="gh")
+        self.assertEqual(
+            out, f"host\n{YELLOW}docker:gh{RESET} {CYAN}cold{RESET} "
+                 f"{GREEN}handoff ready{RESET}")
+        with open(os.path.join(self.tmp, "idle-in"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), '{"x":1}')
+
+    def test_idle_tag_alone_makes_line_two(self):
+        self.idle_prints(f"{CYAN}cold{RESET}")
+        self.assertEqual(self.run_wrap("host"), f"host\n{CYAN}cold{RESET}")
+
+    def test_idle_prints_nothing_is_passthrough(self):
+        self.idle_prints("")
+        self.assertEqual(self.run_wrap("host"), "host")
+
+    def test_idle_hook_missing_is_passthrough(self):
+        self.assertFalse(os.path.exists(self.idle))
+        self.assertEqual(self.run_wrap("host", flags="gh"), f"host\n{YELLOW}docker:gh{RESET}")
+
+    def test_idle_hook_failing_is_ignored(self):
+        with open(self.idle, "w", encoding="utf-8") as f:
+            f.write("import sys\nsys.stderr.write('boom')\nsys.exit(1)\n")
+        self.assertEqual(self.run_wrap("host"), "host")
 
 
 if __name__ == "__main__":
