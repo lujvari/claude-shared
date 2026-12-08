@@ -935,7 +935,7 @@ fi
 # out; across the up-to-6 sequential reads below (4 for --aws, 1 each for
 # --ado/--jira) that silently added minutes to startup and dropped the creds
 # with no message (the original `2>/dev/null || true` swallowed the failure).
-# Each read is capped at CLAUDE_DOCKER_OP_TIMEOUT seconds (default 5).
+# Each read is capped at CLAUDE_DOCKER_OP_TIMEOUT seconds (default 15).
 #
 # Capping alone wasn't enough: `2>/dev/null` still hid every non-timeout
 # failure, so a revoked/expired service-account token dropped some creds in
@@ -947,7 +947,7 @@ fi
 # fallback exactly as before. `timeout` is coreutils (gtimeout on macOS via
 # brew); when neither is present we fall back to a plain read so behaviour is
 # unchanged on hosts without it.
-OP_READ_TIMEOUT="${CLAUDE_DOCKER_OP_TIMEOUT:-5}"
+OP_READ_TIMEOUT="${CLAUDE_DOCKER_OP_TIMEOUT:-15}"
 if command -v timeout >/dev/null 2>&1; then OP_TIMEOUT_BIN=timeout
 elif command -v gtimeout >/dev/null 2>&1; then OP_TIMEOUT_BIN=gtimeout
 else OP_TIMEOUT_BIN=""; fi
