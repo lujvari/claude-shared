@@ -69,10 +69,13 @@ token_probe_all() {
   fi
 
   # GitLab: the token belongs to one of the enumerated hosts, so only a
-  # rejection from every host means it is dead.
+  # rejection from every host means it is dead. glab_hosts comes from
+  # CLAUDE_DOCKER_GITLAB_HOSTS, a comma list.
   _tp_glab_n=0
+  _tp_glab_hosts=${glab_hosts:-gitlab.com}
+  _tp_glab_hosts=${_tp_glab_hosts//,/ }
   if [ "${WITH_GLAB:-0}" = "1" ] && [ -n "${GITLAB_TOKEN:-}" ]; then
-    for _tp_h in ${glab_hosts:-gitlab.com}; do
+    for _tp_h in $_tp_glab_hosts; do
       _tp_glab_n=$((_tp_glab_n + 1))
       _tp_get "glab$_tp_glab_n" url "https://$_tp_h/api/v4/user" \
         header "PRIVATE-TOKEN: $GITLAB_TOKEN"

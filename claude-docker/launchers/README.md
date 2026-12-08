@@ -138,3 +138,6 @@ run a stack through it. Not in the `cd-up` fleet.
 
 The dev root is derived in `_lib.sh` from the checkout's own location, four
 levels above this directory — nothing to configure when the clone moves.
+Launchers run from a worktree (`.worktrees/<n>/claude-docker/launchers`) sit
+deeper, so export `CLAUDE_DOCKER_DEV_ROOT=<dev root>` first; a preset value
+wins over the derived one.

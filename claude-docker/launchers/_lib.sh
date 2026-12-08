@@ -10,9 +10,11 @@
 #   $DEV/tools/claude-shared/claude-docker/launchers/_lib.sh
 # so the root sits four directories above this one. Derived rather than
 # configured: relocating the clone needs no edit here or in any launcher.
+# A preset CLAUDE_DOCKER_DEV_ROOT wins, so launchers in a worktree
+# (.worktrees/<n>/claude-docker/launchers) still find the real dev root.
 _cd_lib_dir=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
 CD_RUN="$_cd_lib_dir/../run.sh"
-DEV=$(cd "$_cd_lib_dir/../../../.." && pwd)
+DEV=${CLAUDE_DOCKER_DEV_ROOT:-$(cd "$_cd_lib_dir/../../../.." && pwd)}
 # Exported for run.sh, which resolves +PATH workspaces against it.
 export CLAUDE_DOCKER_DEV_ROOT="$DEV"
 

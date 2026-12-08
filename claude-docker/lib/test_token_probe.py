@@ -189,6 +189,16 @@ class TokenProbeTest(unittest.TestCase):
         both = {"gitlab": {"code": "401"}}
         self.assertIn("--glab token rejected", self.run_probe(both, env))
 
+    def test_glab_hosts_comma_list(self):
+        env = {"WITH_GLAB": "1", "GITLAB_TOKEN": "t",
+               "glab_hosts": "gitlab.com,gitlab.sbp.example"}
+        one = {"gitlab.com": {"code": "401"}, "gitlab.sbp": {"code": "200"}}
+        self.assertEqual(self.run_probe(one, env), "")
+        urls = sorted(c["stdin"].split('url = "')[1].split('"')[0]
+                      for c in self.calls())
+        self.assertEqual(urls, ["https://gitlab.com/api/v4/user",
+                                "https://gitlab.sbp.example/api/v4/user"])
+
     def test_sonar_valid_false(self):
         env = {"WITH_SONAR": "1", "SONAR_TOKEN": "t"}
         bad = {"sonarcloud.io": {"code": "200", "body": '{"valid": false}'}}
