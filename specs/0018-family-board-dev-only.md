@@ -1,6 +1,6 @@
 # 0018 — family-board MCP only in the cd-dev box
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

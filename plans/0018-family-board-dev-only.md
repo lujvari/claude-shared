@@ -2,7 +2,7 @@
 
 **Spec:** specs/0018-family-board-dev-only.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -38,4 +38,4 @@
 - [x] REQ-2: harness: user-scope entry removed; second run silent. — verified: user entry gone after run 1; run 2 printed nothing, exit 0.
 - [x] REQ-3: harness: `brain` still at user scope. — verified: `get brain`: User config.
 - [x] REQ-4: harness with failing stub `claude`: warnings only, exit 0. — verified: three warnings, exit 0 under `sh -eu`.
-- [ ] Live: cd-tools without, cd-dev with and Connected (owner, after rebuild).
+- [x] Live: cd-tools without, cd-dev with and Connected (owner, after rebuild). — verified: cd-tools `claude mcp get family-board` not found (2026-12-02); cd-dev Local config, Connected, `${VAR}` placeholder headers only, 16 tools in `/mcp` (2026-12-08).
