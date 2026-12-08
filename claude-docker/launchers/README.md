@@ -122,7 +122,9 @@ model of those three services, second: a session that changes an
 integration, data store, MCP connection or deployment there updates the
 model too. Up to three boxes then share that one checkout, so commit model
 edits by path, never `git add -A` (see "Concurrent Claude sessions on one
-checkout" in the main README).
+checkout" in the main README). Model edits can be pushed from
+the box: `git push` to the architecture remote works (checked from `cd-brain`,
+2026-12-08).
 
 Kit work (skills, rules) goes to `cd-kits`. `cd-tools` doesn't mount
 `laslo/kits` (spec 0012); a change spanning both repos (agent-bus, hooks)
