@@ -74,7 +74,7 @@ The box has no Docker, so unit tests use a stub `docker` as `lib/test_stage.py` 
 - [x] REQ-11: after a base rebuild the launch log shows every `feat-*` step `CACHED` and no final-stage download other than apt (indexes and packages), `azure-cli`, and `playwright`'s wheels, which come from the `uv` cache mount.
 - [x] REQ-12: two launchers with the same set report the same image id; building `flutter,android` after `flutter` shows the `feat-flutter` and `feat-chrome` stages `CACHED`.
 - [ ] REQ-13: `claude-docker-features` in a box prints the catalog and that box's features; the rule text is installed in the global `CLAUDE.md`.
-- [ ] REQ-15: before step 7 a bare launch has every tool; after it, none of the feature tools; every launcher's step 6 check passes at the flip.
+- [x] REQ-15: before step 7 a bare launch has every tool; after it, none of the feature tools; every launcher's step 6 check passes at the flip. Proven on `claude-code:slim` from d95aca0 (bus 20261208T120754Z-22e30c): `cd-ct` builds SBP.DataChecks and passes 2111 tests; `cd-ws13` builds BNPP.Reporting, but its 12 converter integration tests fail on a missing Arial font. That gap is not from 0014: the monolith ships the same single font package (`fonts-liberation`).
 - [x] REQ-16: after a base rebuild and a relaunch of every box, `docker images claude-code-box` lists only tags named in the state files.
 - [x] REQ-17: a child image passed as `CLAUDE_DOCKER_IMAGE` with `--with go` has both its own extras and `go`; `--ephemeral` reports the same image id as a normal launch.
 - [x] REQ-18: after editing one recipe, the next launch of a box that names it prints that feature's name before the build, and a box that doesn't name it prints nothing and builds nothing.
