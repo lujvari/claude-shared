@@ -1,6 +1,6 @@
 # 0009 — .NET SDK 10 in the box image
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

@@ -1,6 +1,6 @@
 # 0010 — Start a box's Claude in a subfolder
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

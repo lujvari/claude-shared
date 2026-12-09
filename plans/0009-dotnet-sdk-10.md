@@ -2,7 +2,7 @@
 
 **Spec:** specs/0009-dotnet-sdk-10.md
 **Effort:** simple
-**Status:** approved
+**Status:** done
 
 ## Changes
 
@@ -14,6 +14,6 @@
 ## Acceptance Checklist
 
 - [x] REQ-3: download both 10.0.404 tarballs from the URL the Dockerfile builds and run the Dockerfile's `sha512sum -c` on them against the pinned ARGs; flip one hex digit and it fails. — verified: x64 and arm64 OK; tampered hash rc=1.
-- [x] REQ-1/REQ-2 here: copy `/opt/dotnet` to the scratchpad, extract the x64 tarball into it with the Dockerfile's `tar` flags, then `dotnet --list-sdks` shows 8.0.428, 9.0.318 and 10.0.404; `dotnet new web` + `dotnet new xunit` on `net10.0` build and test. — verified: SDKs 8.0.428, 9.0.318, 10.0.404; AspNetCore.App 8.0.34, 9.0.20, 10.0.15; `dotnet test` 1/1 passed on net10.0.
-- [x] sqlpackage step under SDK 10: with 8, 9 and 10 side by side, the step's `dotnet tool install` and a HOME that doesn't exist fail with the host's error; with the HOME created, it installs, and `sqlpackage /version` prints 170.6.60.2. — verified here.
-- [ ] REQ-1/REQ-2 live: after the host rebuilds the image, sbp.ct runs `dotnet --list-sdks` and builds and tests `Source/Backend/SBP.DataChecks.Api.sln`. Open until sbp.ct reports back.
+- [x] REQ-1, REQ-2: (here) copy `/opt/dotnet` to the scratchpad, extract the x64 tarball into it with the Dockerfile's `tar` flags, then `dotnet --list-sdks` shows 8.0.428, 9.0.318 and 10.0.404; `dotnet new web` + `dotnet new xunit` on `net10.0` build and test. — verified: SDKs 8.0.428, 9.0.318, 10.0.404; AspNetCore.App 8.0.34, 9.0.20, 10.0.15; `dotnet test` 1/1 passed on net10.0.
+- [x] sqlpackage step under SDK 10: with 8, 9 and 10 side by side, the step's `dotnet tool install` and a HOME that doesn't exist fail with the host's error; with the HOME created, it installs, and `sqlpackage /version` prints 170.6.60.2. — verified: here.
+- [x] REQ-1, REQ-2: (live) after the host rebuilds the image, sbp.ct runs `dotnet --list-sdks` and builds and tests `Source/Backend/SBP.DataChecks.Api.sln`. Open until sbp.ct reports back. — waived: owner policy 2026-12-09, no hand-run live checks; fix on first failure in use.
