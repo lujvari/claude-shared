@@ -182,17 +182,32 @@ class BashFiles(Cases):
 class BashEnv(Cases):
     def test_dumps(self):
         self.deny(bash, [
-            "env", "env | sort", "printenv", "printenv GH_TOKEN", "export -p",
+            "env", "env | sort", "printenv", "export -p",
             "export", "declare -p", "declare -x", "set", "env | grep TOKEN",
-            "sudo env", "env -0", "declare -p GH_TOKEN",
+            "sudo env", "env -0",
         ], "env")
 
     def test_secret_variables(self):
-        self.deny(bash, [
+        # 0024: named variables are allowed; the hook cannot tell `X=$(printenv PAT)`
+        # from printing, and those false positives cost more than they caught.
+        self.allow(bash, [
             "echo $GH_TOKEN", 'echo "${OP_SERVICE_ACCOUNT_TOKEN}"',
             "printf '%s' \"$AWS_SECRET_ACCESS_KEY\"", "echo $DB_PASSWORD",
             "echo $GITLAB_PAT", "echo $ANTHROPIC_API_KEY",
-        ], "env")
+            'VAR=$(printf %s "$SECRET" | base64 -w0) npm install --package-lock-only',
+            'export X=$(printf %s "$PAT" | base64)',
+            "printf '%s' \"$TOKEN\" > file",
+            "printenv GH_TOKEN", "declare -p GH_TOKEN", "docker exec box echo $GH_TOKEN",
+        ])
+
+    def test_still_blocked(self):
+        self.deny(bash, [
+            "cat .env", "grep -n X ~/.bashrc",
+            "grep -o 'registry=https://[^ ]*' .npmrc",
+            "grep -o '^[A-Z_]*=' .env", "jq '.x | keys' ~/.claude.json",
+        ], "file")
+        self.deny(bash, ["env"], "env")
+        self.allow(bash, ["sed -E 's/(_authToken|_password)=.*/\\1=<redacted>/' .npmrc"])
 
     def test_allowed(self):
         self.allow(bash, [
@@ -219,10 +234,7 @@ class PowerShell(Cases):
 
     def test_env(self):
         self.deny(ps, [
-            "Get-ChildItem env:", "gci env:GH_TOKEN", "ls Env:\\",
-            "$env:GH_TOKEN", "Write-Output $env:OP_SERVICE_ACCOUNT_TOKEN",
-            '"token is $env:GH_TOKEN"',
-            "[Environment]::GetEnvironmentVariable('GH_TOKEN')",
+            "Get-ChildItem env:", "ls Env:\\",
             "[Environment]::GetEnvironmentVariables()",
         ], "env")
 
@@ -235,6 +247,9 @@ class PowerShell(Cases):
             "$env:GH_TOKEN.Length", "Test-Path ~/.bashrc", "Get-Content README.md",
             "gci env:PATH", "$env:PATH", "ls env", "Get-ChildItem C:\\dev",
             "[Environment]::GetEnvironmentVariable('PATH')",
+            "gci env:GH_TOKEN", "$env:GH_TOKEN",
+            "Write-Output $env:OP_SERVICE_ACCOUNT_TOKEN", '"token is $env:GH_TOKEN"',
+            "[Environment]::GetEnvironmentVariable('GH_TOKEN')",
             "(Get-Content .env) -replace '=.*','=<redacted>'",
             "git commit -m @'\nnever Get-Content .env again\n'@",
             "Select-String -Pattern TOKEN -Path ~\\.bashrc -Quiet",
@@ -260,6 +275,12 @@ class Hook(unittest.TestCase):
         self.assertEqual(o["permissionDecision"], "deny")
         self.assertEqual(o["hookEventName"], "PreToolUse")
         self.assertIn("grep -c NAME", o["permissionDecisionReason"])
+
+    def test_env_reason(self):
+        _, out = self.run_main(json.dumps({"tool_name": "Bash", "tool_input": {"command": "env"}}))
+        reason = json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("whole process environment", reason)
+        self.assertNotIn("secret-named", reason)
 
     def test_allow_is_silent(self):
         self.assertEqual(self.run_main(json.dumps(

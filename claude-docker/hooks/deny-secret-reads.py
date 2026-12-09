@@ -10,8 +10,8 @@ pipelines would print
     /proc/*/environ, backups of any of these), or a recursive grep over a tree
     that holds them (~, ~/.config, ~/.aws, ...), or
   * a stored git credential (`git credential fill`, a helper's `get`), or
-  * the process environment (`env`, `printenv`, `export -p`, `gci env:`) or a
-    secret-named variable (`echo $GH_TOKEN`, `$env:GH_TOKEN`),
+  * the whole process environment (`env`, `printenv`, `export -p`, `set`,
+    `gci env:`),
 
 unless that same pipeline is already redaction-shaped (counts, names only, a
 substitution that drops the value, `${#VAR}`).
@@ -19,7 +19,10 @@ substitution that drops the value, `${#VAR}`).
 Why: "where is this configured?" and "what is its value?" are different
 questions, and one `grep -n NAME ~/.bashrc` answers both. A credential printed
 into a session transcript is on disk and cannot be unwritten; the only remedy is
-rotation (2026-09-22). This is a guard against carelessness, not an adversarial
+rotation (2026-09-22). A single named variable (`echo $GH_TOKEN`, `printenv
+X_PAT`, `$env:GH_TOKEN`) is not blocked: the hook cannot tell `X=$(printf ...)`
+feeding a child process from printing, and those false positives cost more than
+they caught (spec 0024). This is a guard against carelessness, not an adversarial
 control: a determined command (python -c, git show, xargs) gets past it, and
 that is accepted. The careless form fails loudly and names the safe one. The
 Read/Grep/Glob tools are fenced by `permissions.deny` rules instead, which cost
@@ -63,12 +66,6 @@ SECRET_TREE_RE = re.compile(
     r"^(~|\$\{?home\}?|\$env:userprofile|/root|/home/[^/]+|(/|[a-z]:/)users/[^/]+)"
     r"(/\.(config|aws|ssh|docker|kube)(/op)?)?$")
 
-SECRET_VAR_RE = re.compile(
-    r"TOKEN|SECRET|PASSW|API_?KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIAL|COOKIE"
-    r"|(^|_)PAT($|_)|(^|_)AUTH$|_KEY$", re.I)
-BASH_VAR_RE = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)")
-PS_VAR_RE = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.I)
-
 
 def norm(tok: str) -> str:
     return tok.strip("'\"").replace("\\", "/").lower()
@@ -96,11 +93,6 @@ def is_secret_path(tok: str) -> bool:
 
 def is_secret_tree(tok: str) -> bool:
     return bool(SECRET_TREE_RE.match(norm(tok).rstrip("/") or "/"))
-
-
-def secret_vars(tok: str, ps: bool = False) -> bool:
-    names = (PS_VAR_RE if ps else BASH_VAR_RE).findall(tok)
-    return any(SECRET_VAR_RE.search(n) for n in names)
 
 
 # --- bash ---------------------------------------------------------------------
@@ -322,17 +314,14 @@ def is_env_dump(argv: list) -> bool:
     if name == "env":
         return True  # strip_prefixes keeps `env` only when nothing follows it
     if name == "printenv":
-        return not args or any(SECRET_VAR_RE.search(a) for a in args)
+        return not args
     if name in ("export", "declare", "typeset"):
         flags = [a for a in args if a.startswith("-")]
-        names = [a for a in args if not a.startswith("-")]
-        if not names:
-            return name == "export" or any("p" in f or "x" in f for f in flags)
-        return any("p" in f for f in flags) and any(SECRET_VAR_RE.search(n) for n in names)
+        if any(not a.startswith("-") for a in args):
+            return False  # named variables are not blocked (0024)
+        return name == "export" or any("p" in f or "x" in f for f in flags)
     if name == "set":
         return not args
-    if name in ("echo", "printf", "print"):
-        return any(secret_vars(a) for a in args)
     return False
 
 
@@ -381,7 +370,7 @@ def nested_reason(name: str, args: list, depth: int):
                 r = bash_reason(a, depth + 1)
                 if r:
                     return r
-            elif base(a) in READERS | SHELLS | POWERSHELLS | {"env", "printenv", "echo", "printf"}:
+            elif base(a) in READERS | SHELLS | POWERSHELLS | {"env", "printenv"}:
                 return bash_reason(shlex.join(args[i:]), depth + 1)
     return None
 
@@ -397,7 +386,6 @@ PS_REDACTION_RE = re.compile(
     r"measure-object|\bmeasure\b|-quiet\b|test-path|\.count\b|\.length\b|\.name\b"
     r"|-replace\s+['\"]=\.[*+]|redact"
     r"|select(-object)?\s+(-property\s+)?name\b|-expandproperty\s+name\b", re.I)
-PS_ECHO = {"write-output", "echo", "write-host", "write-information", "write"}
 PS_LISTERS = {"get-childitem", "gci", "ls", "dir", "get-item", "gi"}
 HERESTRING_RE = re.compile(r"@(['\"])\r?\n.*?\r?\n\1@", re.S)
 PS_TOKEN_RE = re.compile(r"'[^']*'|\"[^\"]*\"|[^\s|;{}()]+")
@@ -446,17 +434,10 @@ def ps_reason(cmd: str, depth: int = 0):
                 # a native tool (rg, wsl, bash -c) called from PowerShell
                 inner = [t.strip("'\"") for t in toks]
                 hit = hit or bash_reason(shlex.join(inner), depth + 1)
-            if name in PS_LISTERS and any(
-                    norm(a).rstrip("/") == "env:" or
-                    (norm(a).startswith("env:") and SECRET_VAR_RE.search(norm(a)[4:].lstrip("/")))
-                    for a in args):
+            if name in PS_LISTERS and any(norm(a).rstrip("/") == "env:" for a in args):
                 hit = hit or "env"
-            if (name in PS_ECHO and any(secret_vars(a, ps=True) for a in args)) \
-                    or secret_vars(toks[0], ps=True):
+            if name.startswith("[environment]::getenvironmentvariables"):
                 hit = hit or "env"
-            if name.startswith("[environment]::getenvironmentvariable"):
-                if name.endswith("variables") or any(SECRET_VAR_RE.search(a) for a in args):
-                    hit = hit or "env"
         if hit and not PS_REDACTION_RE.search(segment):
             return hit
     return None
@@ -471,7 +452,7 @@ REASON = {
             "env file, a private key, a backup of one, or a recursive grep over "
             "a directory that holds them), or a stored git credential (`git "
             "credential fill`, a credential helper's `get`)",
-    "env": "this would print the process environment or a secret-named variable",
+    "env": "this would print the whole process environment",
 }
 SAFE_FORMS = (
     " Finding WHERE something is configured must not echo its value. Use: "

@@ -188,3 +188,11 @@
 - `report`, which `start` also runs for the working-directory repository, reads the tail of that repository's `worklog.ndjson` and, when its last record was dirty or ahead, emits the warning once per repository per session as `hookSpecificOutput.additionalContext`, without re-checking live git state; an event outside any repository emits nothing. (0001)
 - Directory-to-repository lookups are cached per session under `/tmp`, so only the first edit in a directory runs git, and the per-session files under `/tmp` are deleted at SessionEnd. (0001)
 - The hook runs only `git rev-parse` and `git status` and never commits, pushes, stashes, prunes, cleans, resets or removes anything; any error goes to stderr with exit 0, so it can never fail or delay a session. (0001)
+
+## Secret-read hook
+
+- `hooks/deny-secret-reads.py` (PreToolUse, Bash and PowerShell) denies a command whose pipeline would print a plaintext credential file (shell rc and history files, `.env*` except templates, `.netrc`, `.pgpass`, `.npmrc`, git/gh/glab/docker/kube/pypi credential files, `~/.claude.json`, the op/ and claude-docker env files, private keys, `/proc/*/environ`, backups of these), a recursive grep over home or its credential dirs, or a stored git credential (`git credential fill`, a helper's `get`). (0024)
+- It also denies a dump of the whole process environment: bare `env`, `printenv`, `export`/`export -p`, `declare -p`/`declare -x` without names, bare `set`, `Get-ChildItem env:`, `[Environment]::GetEnvironmentVariables()`, also inside `bash -c`, `pwsh -Command` and `docker exec`/`ssh`/`wsl` wrappers. (0024)
+- A single named variable is never denied: `echo`/`printf` of `$SECRET`, `printenv NAME`, `declare -p NAME`, `$env:NAME`, `gci env:NAME`, `[Environment]::GetEnvironmentVariable('NAME')`. (0024)
+- A pipeline with a redaction-shaped stage is allowed: grep counts, names or quiet (`-c`, `-l`, `-q`), `wc`, `cut -d= -f1`, `awk -F= '{print $1}'`, a sed/awk substitution dropping `=.*`, `${#VAR}`/`len=`, or anything naming `redact`; heredoc and here-string bodies are ignored. (0024)
+- A denial returns the safe forms (`grep -c NAME <file>`, `grep -n NAME <file> | sed -E 's/=.*/=<redacted>/'`, `env | cut -d= -f1`, `echo "len=${#VAR}"`, and the PowerShell equivalents); any internal error allows the command. (0024)
