@@ -279,15 +279,16 @@ Wrapper flags:
                       for provisioning, firewall changes and restore drills,
                       not daily work.
   --claude-auth       Share the HOST Claude login with the container:
-                      bind-mount <config-dir>/.credentials.json (read-write)
-                      over /home/claude/.claude/.credentials.json so host and
-                      container use one OAuth token and refreshes propagate
-                      both ways. Ends the periodic in-container 401 / "run
-                      /login" that happens when a host re-login rotates the
-                      account token. Security: a --yolo container can then
-                      read/write your real Claude credential — a prompt-
-                      injected workspace file could exfiltrate it. Off by
-                      default. Env: CLAUDE_DOCKER_CONFIG_DIR sets the source.
+                      mounts a staging copy of <config-dir>/.credentials.json
+                      over /home/claude/.claude/.credentials.json, kept in
+                      two-way sync with the host file every 5 seconds while
+                      the box runs, so host re-logins and in-box token
+                      refreshes reach each other without a relaunch. Ends the
+                      periodic in-container 401 / "run /login". Security: a
+                      --yolo container can then read/write your real Claude
+                      credential — a prompt-injected workspace file could
+                      exfiltrate it. Off by default. Env:
+                      CLAUDE_DOCKER_CONFIG_DIR sets the source.
   --host-net          Run the container on the HOST network namespace
                       (docker run --network host) instead of the default
                       bridge. Needed when a corporate VPN lowers the host
@@ -1832,7 +1833,8 @@ stage=$(mktemp -d "$stage_root/host.XXXXXX")
 # $HOME is expanded at trap execution time, * is a glob wildcard.
 # shellcheck source=lib/stage.sh
 . "$SELF_DIR/lib/stage.sh"
-trap 'rm -f "$OP_FAIL_LOG"; case "$stage" in "$HOME/.cache/claude-docker/host."*) rm -rf "$stage" ;; esac; stage_teardown' EXIT
+CLAUDE_AUTH_SYNC_PID=
+trap 'rm -f "$OP_FAIL_LOG"; case "$stage" in "$HOME/.cache/claude-docker/host."*) rm -rf "$stage" ;; esac; stage_teardown; [ -z "$CLAUDE_AUTH_SYNC_PID" ] || kill "$CLAUDE_AUTH_SYNC_PID" 2>/dev/null; :' EXIT
 
 for item in agents commands skills; do
   src="$CLAUDE_CONFIG_DIR/$item"
@@ -1922,19 +1924,36 @@ fi
   && MOUNT_ARGS+=("-v" "$CLAUDE_CONFIG_DIR/settings.docker.json:/home/claude/.claude/settings.docker.json:ro")
 
 # --claude-auth: share the host Claude OAuth login with the container.
-# Bind-mount the host credentials file (read-write) over the path Claude
-# reads inside the container. It sits "below" the claude-code-home volume
-# mount (/home/claude/.claude) by path depth, so Docker overlays it regardless of
-# -v ordering — same mechanism as settings.docker.json above. RW (not :ro)
-# so an in-session token refresh writes straight back to the host file,
-# keeping a single source of truth and ending the host/container token
-# tug-of-war that surfaces as a periodic in-container 401 / "run /login".
-# Gated + off by default: it exposes the real credential to a --yolo
-# container (exfil surface via a prompt-injected workspace file), so it is
-# opt-in. Fails loudly if the host has never logged in.
+# The box mounts a STAGING COPY of the host credentials file, not the host
+# file itself. A single-file bind mount pins the host file's inode; a host
+# /logout + /login replaces the file (new inode), so a running box kept the
+# old, dead token. Claude Code refuses credentials reached through a symlink,
+# so mounting the directory and symlinking is not an option either. Instead
+# lib/claude_auth_sync.py seeds the staging file from the host file, and a
+# background loop keeps the two in two-way sync every 5 seconds (under a
+# lock): a host re-login reaches the box, an in-box token refresh reaches the
+# host file, no relaunch needed. The loop is killed by the EXIT trap and
+# exits on its own if run.sh dies; its errors go to sync.log in the staging dir.
+# Staging dir: $HOME/.cache/claude-docker/claude-auth (tests override it with
+# CLAUDE_DOCKER_AUTH_STAGING_DIR). The security exposure is unchanged: it is
+# still opt-in, and a --yolo container can read/write the real credential
+# (exfil surface via a prompt-injected workspace file). Fails loudly if the
+# host has never logged in.
 if [ "$WITH_CLAUDE_AUTH" = "1" ]; then
   if [ -f "$CLAUDE_CONFIG_DIR/.credentials.json" ]; then
-    MOUNT_ARGS+=("-v" "$CLAUDE_CONFIG_DIR/.credentials.json:/home/claude/.claude/.credentials.json")
+    auth_dir="${CLAUDE_DOCKER_AUTH_STAGING_DIR:-$HOME/.cache/claude-docker/claude-auth}"
+    auth_staging="$auth_dir/.credentials.json"
+    auth_sync="$SELF_DIR/lib/claude_auth_sync.py"
+    if python3 "$auth_sync" seed "$CLAUDE_CONFIG_DIR/.credentials.json" "$auth_staging"; then
+      MOUNT_ARGS+=("-v" "$auth_staging:/home/claude/.claude/.credentials.json")
+      python3 "$auth_sync" loop "$CLAUDE_CONFIG_DIR/.credentials.json" "$auth_staging" </dev/null >/dev/null 2>>"$auth_dir/sync.log" &
+      CLAUDE_AUTH_SYNC_PID=$!
+    else
+      # Never block a launch on the sync: fall back to the direct mount
+      # (works until the next host re-login).
+      echo "claude-docker: --claude-auth could not stage the credentials; mounting the host file directly (a host re-login will need a relaunch)" >&2
+      MOUNT_ARGS+=("-v" "$CLAUDE_CONFIG_DIR/.credentials.json:/home/claude/.claude/.credentials.json")
+    fi
   else
     echo "claude-docker: --claude-auth set but $CLAUDE_CONFIG_DIR/.credentials.json not found; run 'claude' and /login on the host first" >&2
     exit 1
