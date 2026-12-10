@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Never exit silently (spec 0025): name the line and command set -e stopped on.
+# -E carries the trap into functions; the BASH_SUBSHELL guard keeps it quiet
+# in $(...) and ( ... ), whose failure the parent either reports or ignores.
+set -E
+trap '_cd_err_rc=$?; [ "$BASH_SUBSHELL" -ne 0 ] || printf "claude-docker: run.sh line %s: '"'"'%s'"'"' failed (rc=%s)\n" "$LINENO" "$BASH_COMMAND" "$_cd_err_rc" >&2' ERR
 
 # The whole script body sits in one { ...; exit; } group, closed at the bottom
 # of the file. bash reads a script incrementally by byte offset, and this one

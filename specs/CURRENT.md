@@ -113,6 +113,7 @@
 - `launchers/_lib.sh` exports `CLAUDE_DOCKER_BOX` as the launcher's own name and `run.sh` labels the container `claude-docker.box=<that name>` (empty when `run.sh` runs directly), so `docker ps --filter label=claude-docker.box=cd-<name>` lists that box only. (0001)
 - `cd-mep`, `cd-brain` and `cd-board` mount `laslo/architecture` at `/workspaces/architecture` after their own project, read-write unless `--ro`, and keep the project's working directory, agent-bus key and uv venv (`UV_PROJECT_ENVIRONMENT=/home/claude/.venvs/<key>`, keyed from the first workspace's path under the dev root); a missing checkout stops the launcher with `workspace not found` and the path before any test database or box starts. (0001)
 - `cd-inat` launches with `--gh` and `--glab`, `CLAUDE_DOCKER_GITHUB_PROFILE=inat` and `CLAUDE_DOCKER_GITHUB_INAT_OP_REF` defaulting to `op://claude-docker/inat-github-ro/credential`, and keeps its GitLab settings (`GITLAB_HOST` and `CLAUDE_DOCKER_GITLAB_HOSTS` set to `sbp.gitlab.schubergphilis.com`). (0001)
+- When a command `set -e` stops on fails anywhere in `run.sh` (top level or a function), `run.sh` prints `claude-docker: run.sh line N: 'CMD' failed (rc=R)` to stderr before exiting; handled failures (`if`, `||`, `&&`) and ignored `$(...)` failures print nothing. (0025)
 
 ## Workspace mounts
 
