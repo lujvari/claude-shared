@@ -1833,7 +1833,12 @@ fi
 # runtime); /tmp is shared by Docker Desktop only.
 stage_root="$HOME/.cache/claude-docker"
 mkdir -p "$stage_root"
+# Clear stage dirs that killed launches left behind (spec 0026).
+# shellcheck source=lib/stage-dirs.sh
+. "$SELF_DIR/lib/stage-dirs.sh"
+stage_dirs_sweep "$stage_root"
 stage=$(mktemp -d "$stage_root/host.XXXXXX")
+echo "$$" >"$stage/.owner"
 # `case` instead of `[[ ]]` for bash 3.2 friendliness inside the trap string.
 # $HOME is expanded at trap execution time, * is a glob wildcard.
 # shellcheck source=lib/stage.sh
