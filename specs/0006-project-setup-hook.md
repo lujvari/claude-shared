@@ -1,6 +1,6 @@
 # 0006 — per-project setup hook
 
-**Status:** draft
+**Status:** dropped (2026-12-10): 0014 composed images shipped and cover curated tools; no project has asked for a one-off setup script. Revive from this draft if one does.
 
 ## Purpose
 
