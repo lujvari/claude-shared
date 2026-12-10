@@ -12,6 +12,9 @@
     "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS": "100000"
   },
   "teammateMode": "tmux",
+  "enabledPlugins": {
+    "atlassian@synced": false
+  },
   "permissions": {
     "allow": [
       "Read(~/.claude/skills/**)",
