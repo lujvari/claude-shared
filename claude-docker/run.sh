@@ -802,6 +802,11 @@ IMAGE=$FEATURES_IMAGE
 ENV_ARGS+=("-e" "CLAUDE_DOCKER_FEATURES=${FEATURES_HELD// /,}"
            "-e" "CLAUDE_DOCKER_FEATURE_CATALOG=$(features_catalog "$SELF_DIR/features" | tr ' ' ',')")
 
+# The box runs in the host's time zone, or CLAUDE_DOCKER_TZ (lib/timezone.sh,
+# spec 0027). After the env file, so the override can live there.
+. "$SELF_DIR/lib/timezone.sh"
+ENV_ARGS+=("-e" "TZ=$(host_tz)")
+
 # --brain-notion's database id is not a secret and has no 1Password path, so a
 # missing one is a config gap, not a failed read: say so here, before any op
 # call. Warn and drop the flag rather than abort (spec 0004 REQ-3): cd-brain
