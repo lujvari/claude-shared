@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# claude-docker launcher: entry-42 (personal; Entry #42 game, Unity + C#).
+# --gh so the box pushes to github.com/lujvari/entry-42 (private). No --with:
+# Unity runs on the Windows host; the box only edits the design KB and the
+# C# scripts.
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/_lib.sh"
+cd_workspace "laslo/entry-42"
+exec "$CD_RUN" --claude-auth --gh "$ws" "$@"
