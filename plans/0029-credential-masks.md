@@ -17,6 +17,6 @@ Proof: `bash -n`; `lib/test_features.py` and the rest of the unit tests; `featur
 ## Acceptance
 
 - [x] Unit tests pass, and the rendered Dockerfile for `azure` holds `FROM fetch AS feat-azure` before `final-azure`
-- [ ] REQ-1, REQ-2 on the host: the mask holds in a non-ado box, a silent security check, sent to the host on the bus (BUSID)
+- [ ] REQ-1, REQ-2 on the host: the mask holds in a non-ado box, a silent security check, sent to the host on the bus (bus `20261215T112611Z-3cb7c4`)
 - [x] Wheel hash checked against the downloaded 1.0.11 wheel
 - [ ] REQ-3 `az devops -h` in cd-apg — waived: owner policy, fix on first failure in use
