@@ -127,8 +127,6 @@ Each tool sits at the path and with the environment it had in the all-in-one ima
 - `final.Dockerfile`: appended after `FROM <previous> AS final-<name>`, run as root with `HOME=/nonexistent`. `COPY --link --from=feat-<name>` the tree, with `--chown=1000:1000` only when the tool writes inside its own tree at runtime; then its `ENV` lines and the few system steps (apt with the cache mounts the other recipes use, `/usr/local/bin` symlinks, system git config). The chain ends with a check that nothing under `/home/claude` is root-owned, which fails the build.
 - `requires` (optional): other feature names, one per line or comma separated.
 
-**Rollback.** The pre-0014 all-in-one image is tagged `claude-code:monolith` on the host. `export CLAUDE_DOCKER_COMPOSE=off` makes `run.sh` run the image as given and ignore `--with` (the box sees `CLAUDE_DOCKER_FEATURES=off`); with `export CLAUDE_DOCKER_IMAGE=claude-code:monolith` too, that is the pre-0014 behaviour exactly. Export both in the shell, not the env file: the image is read before the env file loads. Both are temporary and go away once composed images have run for a week.
-
 ## Host config parity
 
 On every run, these items are bind-mounted read-only into the container at the equivalent `/home/claude/` path. Symlinks are resolved: `agents/`, `skills/` and `commands/` are staged with `cp -RL`; the rest are mounted directly, so a link inside `~/.inat/rules/` would not resolve.

@@ -373,12 +373,6 @@ class FeaturesTest(unittest.TestCase):
 
     # --- switches and edges (REQ-15, REQ-17) ---
 
-    def test_compose_off_uses_the_image_as_given(self):
-        r = self.compose("alpha", CLAUDE_DOCKER_COMPOSE="off")
-        self.assertEqual(self.out(r, "IMAGE"), "claude-code:local")
-        self.assertEqual(self.out(r, "HELD"), "off")
-        self.assertEqual(self.calls(), [])
-
     def test_no_features_runs_the_base_without_docker_calls(self):
         r = self.compose("")
         self.assertEqual(self.out(r, "IMAGE"), "claude-code:local")
@@ -426,7 +420,6 @@ class RunWithTest(unittest.TestCase):
         env = {**os.environ, "CLAUDE_DOCKER_BUS_DIR": "", "HOME": self.tmp,
                "PATH": f"{self.tmp}/bin:{os.environ['PATH']}",
                "STUB_STORE": os.path.join(self.tmp, "store.json"), "STUB_LOG": self.log}
-        env.pop("CLAUDE_DOCKER_COMPOSE", None)
         return subprocess.run(["bash", RUN, *args], capture_output=True, text=True, env=env,
                               stdin=subprocess.DEVNULL)
 

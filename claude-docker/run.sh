@@ -91,8 +91,6 @@ Wrapper flags:
                       composed and cached on first use; a changed recipe or
                       base rebuilds it at the next launch, and a failed
                       build starts the box on its last good image.
-                      CLAUDE_DOCKER_COMPOSE=off (exported) runs the image
-                      as given and ignores --with.
   --aws               Opt in to AWS: mount ~/.aws/config + ~/.aws/sso (:ro)
                       so SSO profiles work. NO ambient AWS_* is forwarded
                       (an ambient static key outranks AWS_PROFILE and would
@@ -540,9 +538,7 @@ FEATURES_DEFAULT=
 features_want=${FEATURES_NAMED#,}
 [ -n "$features_want" ] || features_want=$FEATURES_DEFAULT
 features_want="$features_want $(features_from_flags "$WITH_AWS" "$WITH_ADO" "$WITH_ADO_ADMIN" "$WITH_TFE" "$WITH_TOFU")"
-if [ "${CLAUDE_DOCKER_COMPOSE:-}" != off ]; then
-  features_resolve "$SELF_DIR/features" "$features_want" || exit 1
-fi
+features_resolve "$SELF_DIR/features" "$features_want" || exit 1
 # Expand a leading ~/ in CLAUDE_CONFIG_DIR — needed when set via env var, where
 # the shell does not perform tilde expansion. Pattern is "~/" not "~" so a
 # user-tilde form like "~alice/path" is not silently misresolved as "$HOME/alice/path".

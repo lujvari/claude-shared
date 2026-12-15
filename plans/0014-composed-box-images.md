@@ -2,7 +2,7 @@
 
 **Spec:** specs/0014-composed-box-images.md
 **Effort:** big
-**Status:** approved
+**Status:** done
 
 ## Approach
 

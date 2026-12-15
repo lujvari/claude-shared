@@ -1,6 +1,6 @@
 # 0014 — Composed box images: slim base plus features per box
 
-**Status:** approved
+**Status:** done
 
 ## Purpose
 

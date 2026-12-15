@@ -257,7 +257,6 @@ _feat_prune() {
 features_compose() {
   local dir=$1 base=$2 key=$3 names=$4 id short sd state tag df log rc why missing errexit=
   FEATURES_IMAGE=$base FEATURES_HELD=$names
-  if [ "${CLAUDE_DOCKER_COMPOSE:-}" = off ]; then FEATURES_HELD=off; return 0; fi
   [ -n "$names" ] || return 0
   if ! id=$(docker image inspect -f '{{.Id}}' "$base" 2>/dev/null); then
     _feat_err "base image $base not found; build it first (README: Build the image)"
