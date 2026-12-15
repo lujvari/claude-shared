@@ -2019,11 +2019,13 @@ if [ "$EPHEMERAL" = "0" ]; then
   # op-ref.
   MOUNT_ARGS+=("--tmpfs" "/home/claude/.config/glab-cli:$TMPFS_USER_OPTS")
   [ "$WITH_TFE" = "0" ] && [ "$WITH_TOFU" = "0" ] && MOUNT_ARGS+=("--tmpfs" "/home/claude/.terraform.d:$TMPFS_USER_OPTS")
-  # az devops login/configure state (a PAT and the SBP default org/project)
-  # is visible only to default --ado boxes. On 2026-11-19 an SBP PAT was found
-  # here, readable from every box, client boxes included.
+  # az state (an az login's MSAL token cache, az devops login/configure: a PAT
+  # and the SBP default org/project) is visible only to default --ado boxes.
+  # On 2026-11-19 an SBP PAT was found in ~/.azure/azuredevops, readable from
+  # every box, client boxes included. All of ~/.azure since 0029: the
+  # azure-devops extension az devops needs now ships in the azure feature.
   if [ "$WITH_ADO" = "0" ] || [ -n "$ADO_PROFILE" ]; then
-    MOUNT_ARGS+=("--tmpfs" "/home/claude/.azure/azuredevops:$TMPFS_USER_OPTS")
+    MOUNT_ARGS+=("--tmpfs" "/home/claude/.azure:$TMPFS_USER_OPTS")
     MOUNT_ARGS+=("--tmpfs" "/home/claude/.azure-devops:$TMPFS_USER_OPTS")
   fi
   # ~/.aws is ALWAYS masked: the entrypoint writes --aws static keys to
@@ -2031,6 +2033,9 @@ if [ "$EPHEMERAL" = "0" ]; then
   # Aegon key was found there, readable from every box. Under --aws the :ro
   # config/sso binds (deeper paths) are mounted on top of this tmpfs.
   MOUNT_ARGS+=("--tmpfs" "/home/claude/.aws:$TMPFS_USER_OPTS")
+  # ~/.config/ai-transcribe is ALWAYS masked (0029): its api-key sat on the
+  # volume, readable from every box, and no box uses it.
+  MOUNT_ARGS+=("--tmpfs" "/home/claude/.config/ai-transcribe:$TMPFS_USER_OPTS")
   MOUNT_ARGS=(-v claude-code-root:/home/claude -v claude-code-home:/home/claude/.claude "${MOUNT_ARGS[@]}")
 fi
 

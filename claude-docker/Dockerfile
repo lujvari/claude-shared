@@ -258,6 +258,7 @@ RUN if [ "$(getent passwd 1000 | cut -d: -f1)" = ubuntu ]; then \
       /home/claude/.config \
       /home/claude/.config/gh \
       /home/claude/.config/glab-cli \
+      /home/claude/.config/ai-transcribe \
       /home/claude/.aws \
       /home/claude/.terraform.d \
       /home/claude/.azure \

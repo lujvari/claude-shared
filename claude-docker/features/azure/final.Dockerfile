@@ -27,3 +27,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       > /etc/apt/sources.list.d/azure-cli.list \
  && apt-get update \
  && apt-get install -y --no-install-recommends azure-cli
+
+# azure-devops extension (spec 0029) from the hash-checked wheel in feat-azure,
+# into the image rather than ~/.azure/cliextensions on the volume: ~/.azure is
+# masked in every box but a default --ado one. pip fetches the extension's
+# dependencies at build time, as `az extension add` did on the volume. A
+# throwaway AZURE_CONFIG_DIR because HOME is /nonexistent here. The directory
+# is root-owned, so `az extension add` inside a box fails; bump it here.
+RUN --mount=type=bind,from=feat-azure,source=/opt/az-whl,target=/tmp/az-whl \
+    set -e; cfg=$(mktemp -d); \
+    AZURE_CONFIG_DIR="$cfg" AZURE_EXTENSION_DIR=/opt/az-extensions \
+      az extension add --source /tmp/az-whl/azure_devops-*.whl --yes --only-show-errors; \
+    rm -rf "$cfg"; \
+    test -d /opt/az-extensions/azure-devops
+ENV AZURE_EXTENSION_DIR=/opt/az-extensions
