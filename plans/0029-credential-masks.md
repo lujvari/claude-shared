@@ -18,6 +18,6 @@ Proof: `bash -n`; `lib/test_features.py` and the rest of the unit tests; `featur
 
 - [x] Unit tests pass, and the rendered Dockerfile for `azure` holds `FROM fetch AS feat-azure` before `final-azure`
 - [x] REQ-1, REQ-2: the mask holds in a non-ado box (owner ran `ls -A ~/.config/ai-transcribe ~/.azure` in the relaunched claude-shared box: both empty)
-- [ ] REQ-2: a default `--ado` box (cd-ct) still sees the volume's `~/.azure`; asked of the host on the bus (`20261215T112611Z-3cb7c4`)
+- [x] REQ-2: cd-ct (default `--ado`) still sees the volume's `~/.azure` (host, bus `20261215T120643Z-153a32`)
 - [x] Wheel hash checked against the downloaded 1.0.11 wheel
-- [ ] REQ-3 `az devops -h` in cd-apg — waived: owner policy, fix on first failure in use
+- [x] REQ-3: `az devops -h` works in cd-apg with `~/.azure` masked; feat-azure built (host, same message)
