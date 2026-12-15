@@ -14,8 +14,8 @@ The main conversation is re-sent on every call, so whatever lands in it is paid 
 
 Read these rules when relevant:
 - .inat/rules/inat-usage.md — Read when the user asks to install/update/remove a kit, add/remove an agent, or anything that touches files under `.inat/`, `.claude/skills/`, or the inat-managed section of `CLAUDE.md`.
+- .inat/rules/write-down-open-items.md — Read when a blocker, deferred decision or unfinished work appears, and at session end — what earns an OPEN.md line, where the file goes, and how to keep it usable.
 - .inat/rules/delegation.md — Read when implementing an approved plan (via /task, or "carry on with the spec/plan we just built") — which steps go to a sonnet subagent, and which model review and critic agents get.
 - .inat/rules/spec-plan-code.md — Read before changing any file in a repo — every change goes spec, then plan, then code, and what is exempt.
-- .inat/rules/write-down-open-items.md — Read when a blocker, deferred decision or unfinished work appears, and at session end — what earns an OPEN.md line, where the file goes, and how to keep it usable.
 
 <!-- inat:end -->

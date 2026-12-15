@@ -1,6 +1,7 @@
 ---
 name: prepare-run
-description: Use when the owner wants to hand an agreed plan to an unattended run — "prepare a run", "make this run-ready", "set up an overnight run", /prepare-run — turning a plans/NNNN file or the plan agreed in the conversation into a run-ready task file at .claude/runs/<id>.tasks.md for execute-run. Attended: settles every open question with the owner first. Not for writing the plan itself (plan) or for running it (execute-run).
+description: >-
+  Use when the owner wants to hand an agreed plan to an unattended run — "prepare a run", "make this run-ready", "set up an overnight run", /prepare-run — turning a plans/NNNN file or the plan agreed in the conversation into a run-ready task file at .claude/runs/<id>.tasks.md for execute-run. Attended: settles every open question with the owner first. Not for writing the plan itself (plan) or for running it (execute-run).
 ---
 
 # Prepare Run

@@ -1,9 +1,9 @@
 ---
-name: ship
+name: commit-sync
 description: When you need to commit and push current changes, with sync checks to keep documentation up to date.
 ---
 
-# Ship
+# Commit-sync
 
 Commit and push the current changes. Follow these steps exactly:
 

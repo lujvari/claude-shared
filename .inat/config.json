@@ -7,13 +7,13 @@
   ],
   "installed": {
     "kits/dev-workflow": {
-      "tree": "19153c6d47e9d78f292a56fcfd3837217bbec0ab",
+      "tree": "d7321229b765e65892a9f6d3186589b47d847fd8",
       "names": [
         "spec",
         "plan",
         "rigor",
         "task",
-        "ship",
+        "commit-sync",
         "code-review-and-approve",
         "prepare-run",
         "execute-run",
@@ -40,19 +40,19 @@
         },
         {
           "path": ".claude/skills/rigor/SKILL.md",
-          "hash": "57420800dcdf13fcf7ae3a44b88b5f3297851af1b61f2fed6b1abffca8413ae7"
+          "hash": "1d3eb671562dc9e37cdaceddfecfaa51f71149109e1e6f0c5315b5cf772e9487"
         },
         {
           "path": ".claude/skills/task/SKILL.md",
-          "hash": "d9d216e8d3b03f83307d0c69c5e869d3925790b036128e70d9d035c79231bd5e"
+          "hash": "e0d04c49229d7290e9a16bd2bb992401717662af0663f1003621a9e0437c59c7"
         },
         {
-          "path": ".claude/skills/ship/SKILL.md",
-          "hash": "b331a9e45911d21216012cf7a271e778f3eb8c3d30ccea6f18a710f540c28406"
+          "path": ".claude/skills/commit-sync/SKILL.md",
+          "hash": "943dd8d527d3dca09d111f43b6624e5e06a5d003ea9d3a458daa81fa6f0d8066"
         },
         {
           "path": ".claude/skills/code-review-and-approve/SKILL.md",
-          "hash": "de5f0ce86f85e216056cfce644af7dc02715783f430e9e4389a2a7d85756c388"
+          "hash": "b763a46c6fec41bff365969535047ab336653bcb8e4da2983b21032c97bc2a0f"
         },
         {
           "path": ".claude/skills/code-review-and-approve/references/platforms.md",
@@ -60,7 +60,7 @@
         },
         {
           "path": ".claude/skills/prepare-run/SKILL.md",
-          "hash": "11b8eb455db5af221e5cc046d4cfbe079070096a93738154a820ddd440200ef9"
+          "hash": "8ca9f9c7734edb3aff0a12dad07070dadfbafa142dbeedbda7fee0e7e6746c3e"
         },
         {
           "path": ".claude/skills/execute-run/SKILL.md",

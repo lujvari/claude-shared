@@ -64,7 +64,7 @@ When implementation is complete:
 
 ## Step 8 — Ship
 
-Commit the changes using the ship workflow. Push only when a standing rule authorizes it for this repo (a personal repo's "push when done", say); otherwise commit, then ask before pushing.
+Commit the changes with the `commit-sync` skill. Push only when a standing rule authorizes it for this repo (a personal repo's "push when done", say); otherwise commit, then ask before pushing.
 
 ## Step 9 — Self-reflect (rigor gate 9)
 

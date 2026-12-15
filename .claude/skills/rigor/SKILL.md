@@ -11,11 +11,15 @@ This file is the operational checklist. If the project keeps the doctrine behind
 
 ## Gate 1 — Verify-before-claim
 
-**Forces:** Every architectural statement in the spec/plan ("this dir is for X", "the convention is Y", "Z file already exists") must be backed by a tool call (`Glob`, `Grep`, `Read`).
+**Forces:** Every architectural statement in the spec/plan ("this dir is for X", "the convention is Y", "Z file already exists") must be backed by a tool call (`Glob`, `Grep`, `Read`). So must every claim about the shape of an outside service's reply (an MCP tool, an HTTP API, an SDK object) that the plan or its test fakes depend on.
 
 **How to apply:** Re-read the plan you just wrote. For each claim about repo state, confirm with a tool. State each claim as "verified by <tool>" or fix it.
 
-**Pass criterion:** Zero unverified claims about repo state.
+For a reply shape, capture the reply through the same client library and call path the code uses, and build the test fakes from that capture. Seeing it through a different client (the agent's own MCP tool, curl, a web console) does not verify it: clients unwrap replies differently. One shows an MCP tool's structured content, say, while the code reads the text content blocks, where a list may arrive as one block per item. A fake copied from the wrong view passes its unit tests while the live feature silently does nothing. If the code's path can't reach the service from where you plan, mark the shape unverified in the plan and give it a live acceptance item.
+
+A live acceptance item names an environment that can actually reach the dependency: its network, and credentials for it. A local or staging stack without them can't run it.
+
+**Pass criterion:** Zero unverified claims about repo state. Every reply shape the plan relies on is either captured through the code's own path, with fakes built from it, or marked unverified and checked by a live acceptance item. Every live acceptance item names an environment that can reach its dependency.
 
 ## Gate 2 — Spec rigor
 

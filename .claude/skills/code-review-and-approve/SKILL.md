@@ -1,6 +1,7 @@
 ---
 name: code-review-and-approve
-description: Review a pull/merge request with the built-in /code-review skill and carry it all the way through — post critical and major findings as inline comments and every minor and nit together in one general comment, then approve it when only minor and nit findings remain. Use whenever the user asks to review a PR or MR "and post", "and approve", "review and sign off", "do the review on !123 / #45 / PR 678", or invokes /code-review-and-approve — on GitHub, GitLab or Azure DevOps. Prefer this over bare /code-review whenever the target is a PR/MR the user wants feedback left on, rather than a local diff they only want to read.
+description: >-
+  Review a pull/merge request with the built-in /code-review skill and carry it all the way through — post critical and major findings as inline comments and every minor and nit together in one general comment, then approve it when only minor and nit findings remain. Use whenever the user asks to review a PR or MR "and post", "and approve", "review and sign off", "do the review on !123 / #45 / PR 678", or invokes /code-review-and-approve — on GitHub, GitLab or Azure DevOps. Prefer this over bare /code-review whenever the target is a PR/MR the user wants feedback left on, rather than a local diff they only want to read.
 ---
 
 # Code review and approve
